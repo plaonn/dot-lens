@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Dot Lens",
+  "version": "0.1.0",
+  "description": "Dock Dot replies and group Activity by status; local and on demand.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Toggle Dot Lens in this tab"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
