@@ -25,7 +25,11 @@
     '.dl-mini{margin:8px 12px 0;padding:8px;border:1px solid #8885;border-radius:9px;color:inherit}',
     '.dl-mini button{width:100%;text-align:left;cursor:pointer;padding:4px 2px;border-top:1px solid #8884}',
     '.dl-mini h3{font-size:13px;margin:0 0 5px;font-weight:650}',
-    'main.thread-pane.dl-shrink{align-self:stretch!important;justify-self:start!important;height:100%!important;min-height:0!important;width:calc(100% - var(--dl-shrink))!important;max-width:calc(100% - var(--dl-shrink))!important;overflow:visible!important}',
+    'main.thread-pane.dl-shrink{--orbit-messages-content-x:0!important;align-self:stretch!important;justify-self:start!important;height:100%!important;min-height:0!important;width:calc(100% - var(--dl-shrink))!important;max-width:calc(100% - var(--dl-shrink))!important;overflow:visible!important}',
+    'main.thread-pane.dl-shrink .conversation-footer{--orbit-messages-content-x:0!important}',
+    '.dl-grip{position:absolute;z-index:35;width:12px;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none}',
+    '.dl-grip::after{content:"";position:absolute;top:0;bottom:0;left:5px;width:2px;border-radius:2px;background:#8884}',
+    '.dl-grip:hover::after,.dl-grip:focus-visible::after,.dl-grip.dl-dragging::after{background:#a88afa}',
     'main.thread-pane .reply-chain-panel.dl-dock{position:absolute!important;left:var(--dl-x)!important;right:auto!important;top:var(--dl-y)!important;bottom:auto!important;transform:none!important;translate:none!important;margin:0!important;width:var(--dl-w)!important;max-width:none!important;height:var(--dl-h)!important;max-height:var(--dl-h)!important;min-height:0!important;z-index:40!important}',
   ].join("\n");
   document.documentElement.append(css);
@@ -209,27 +213,52 @@
     if(mode==='advanced')renderAdvanced(r,rows,host);
     else{clearAdvanced();renderDigest(r,rows,host);}
   }
+  let grip=null, fit=null, ratio=.39, dragPointer=null;
   function clearDock() {
     priorThread?.classList.remove('dl-shrink');priorThread?.style.removeProperty('--dl-shrink');
     if(priorReply){priorReply.classList.remove('dl-dock');for(const k of ['--dl-x','--dl-y','--dl-w','--dl-h'])priorReply.style.removeProperty(k);}
-    priorThread=priorReply=null;
+    priorThread=priorReply=null;fit=null;grip?.remove();grip=null;dragPointer=null;
+  }
+  function gripFor(pane){
+    if(grip?.parentElement===pane)return grip;
+    grip?.remove();grip=document.createElement('div');grip.className='dl-ui dl-grip';
+    grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-orientation','vertical');
+    grip.setAttribute('aria-label','메인 대화와 스레드 창 너비 조절');
+    const adjust=(w)=>{if(!fit)return;ratio=Math.max(fit.min,Math.min(fit.max,w))/fit.available;schedule();};
+    grip.addEventListener('pointerdown',e=>{
+      if(e.button!==0||!fit)return;e.preventDefault();dragPointer=e.pointerId;
+      grip.setPointerCapture(e.pointerId);grip.classList.add('dl-dragging');
+    });
+    grip.addEventListener('pointermove',e=>{if(dragPointer===e.pointerId&&fit)adjust(fit.right-e.clientX-4);});
+    const release=e=>{if(e.pointerId!==dragPointer)return;dragPointer=null;grip?.classList.remove('dl-dragging');};
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(name,release);
+    grip.addEventListener('dblclick',()=>{ratio=.39;schedule();});
+    grip.addEventListener('keydown',e=>{
+      if(!fit)return;const options={ArrowLeft:fit.width+24,ArrowRight:fit.width-24,Home:fit.min,End:fit.max};
+      if(!(e.key in options))return;e.preventDefault();adjust(options[e.key]);
+    });
+    pane.append(grip);return grip;
   }
   function replyDock(){
     const thread=document.querySelector('main.thread-pane'), reply=thread?.querySelector('.reply-chain-host-open > .reply-chain-panel');
     const pane=thread?.parentElement, host=reply?.parentElement;
-    if(!reply||!thread||!host||!pane?.classList.contains('workspace')||innerWidth<1060){clearDock();return;}
+    if(!reply||!thread||!host||!pane?.classList.contains('workspace')||innerWidth<960){clearDock();return;}
     if(thread!==priorThread||reply!==priorReply)clearDock();
     const boundary=pane.getBoundingClientRect();
     const panel=document.querySelector('button[aria-label="활동 필터링"],button[aria-label="Filter activity"]')?.closest('[role=region]')??detailArea;
     const ar=panel?.isConnected?panel.getBoundingClientRect():null;
-    const target=model.dock(boundary,ar?.width>0?ar:null,innerWidth);
+    const target=model.dock(boundary,ar?.width>0?ar:null,innerWidth,ratio);
     if(!target){clearDock();return;}
     priorThread=thread;priorReply=reply;
     thread.classList.add('dl-shrink');thread.style.setProperty('--dl-shrink',target.shrink+'px');
     const h=host.getBoundingClientRect();
     const vars={'--dl-x':target.x-h.x,'--dl-y':target.top-h.y,'--dl-w':target.width,'--dl-h':target.height};
     for(const [name,value] of Object.entries(vars))reply.style.setProperty(name,Math.round(value)+'px');
-    reply.classList.add('dl-dock');
+    reply.classList.add('dl-dock');fit=target;
+    const handle=gripFor(pane);handle.style.left=Math.round(target.x-boundary.x-10)+'px';
+    handle.style.top=Math.round(target.top-boundary.y)+'px';handle.style.height=Math.round(target.height)+'px';
+    handle.setAttribute('aria-valuemin',String(target.min));handle.setAttribute('aria-valuemax',String(target.max));
+    handle.setAttribute('aria-valuenow',String(target.width));
   }
   const tick=()=>{frame=0;if(!/^\/dots\/[^/]+/.test(location.pathname)){globalThis[KEY]?.stop();return;}activity();replyDock();};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(tick);};

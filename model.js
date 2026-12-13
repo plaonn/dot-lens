@@ -14,12 +14,13 @@
   function groups(rows) {
     return ["attention","tracking","complete"].map(state=>[state,rows.filter(r=>r.state===state)]);
   }
-  function dock(thread, activity, viewport) {
-    const right = Math.min(viewport - 8, activity && activity.left>thread.left ? activity.left-8 : Infinity);
-    const width = Math.min(440, Math.max(340, Math.round((right-thread.left)*.36)));
-    if(right-thread.left-width<540 || thread.height<460 || viewport<1060) return null;
-    return {width, x:right-width, top:thread.top+12, height:thread.height-24,
-      shrink:Math.max(0,Math.round(thread.right-(right-width)+8))};
+  function dock(thread, activity, viewport, ratio=.39) {
+    const gap=8,right=Math.min(viewport-4,activity&&activity.left>thread.left?activity.left-4:Infinity);
+    const available=right-thread.left,min=300,max=Math.min(650,Math.floor(available-500-gap));
+    if(max<min||thread.height<460||viewport<960)return null;
+    const width=Math.min(max,Math.max(min,Math.round(available*ratio))),x=right-width;
+    return {width,x,top:thread.top+6,height:thread.height-12,min,max,available,right,
+      shrink:Math.max(0,Math.round(thread.right-x+gap))};
   }
   globalThis.dotLensModel={row,groups,dock};
 })();

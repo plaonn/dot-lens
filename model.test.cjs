@@ -17,4 +17,9 @@ test('does not dock where either panel would be too narrow',()=>{
  const a=dock(p,{left:1362},1710);assert.ok(a.x>=880);assert.ok(a.x+a.width<1362);
  assert.equal(dock({left:0,right:850,top:0,height:860},null,850),null);
  assert.equal(dock(p,{left:1100},1710),null);
+});test('resizable divider clamps both panes and widens replies when asked',()=>{const p={left:340,right:1710,top:0,height:865};
+ const base=dock(p,null,1710),wide=dock(p,null,1710,.9),narrow=dock(p,null,1710,.1);
+ assert.ok(wide.width>base.width&&base.width>narrow.width);
+ assert.equal(wide.width,wide.max);assert.equal(narrow.width,narrow.min);
+ assert.ok(wide.x-p.left>=508);
 });
