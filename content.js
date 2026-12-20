@@ -177,7 +177,7 @@
       grip.focus({preventScroll:true});grip.classList.add('dl-dragging');
     }else if(e.type==='pointermove'&&dragging&&fit){adjustSplit(fit.right-e.clientX+dragOffset);}
     else if(['pointerup','pointercancel','lostpointercapture'].includes(e.type)&&dragging){
-      dragPointer=null;grip?.classList.remove('dl-dragging');saveRatio();
+      dragPointer=null;grip?.classList.remove('dl-dragging');saveRatio();schedule();
     }else if(e.type==='dblclick'){ratio=RATIO;saveRatio();schedule();}
   }
   const gripEvents=['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','mousedown','mouseup','click','dblclick'];
@@ -202,7 +202,8 @@
     const target=model.dock(pane.getBoundingClientRect(),innerWidth,ratio);
     if(!target){clearDock();return;}
     priorThread=thread;priorReply=reply;
-    thread.classList.add('dl-shrink');thread.style.setProperty('--dl-shrink',target.shrink+'px');
+    // Rewrapping the whole chat takes far longer than a frame, so while dragging only the panel follows.
+    if(dragPointer===null){thread.classList.add('dl-shrink');thread.style.setProperty('--dl-shrink',target.shrink+'px');}
     const h=host.getBoundingClientRect();
     const vars={'--dl-x':target.x-h.x,'--dl-y':target.top-h.y,'--dl-w':target.width,'--dl-h':target.height};
     for(const [name,value] of Object.entries(vars))reply.style.setProperty(name,Math.round(value)+'px');
@@ -213,7 +214,7 @@
     handle.setAttribute('aria-valuenow',String(target.width));
   }
 
-  const tick=()=>{frame=0;if(!onDot()){globalThis[KEY]?.stop();return;}activity();replyDock();watchSizes();};
+  const tick=()=>{frame=0;if(!onDot()){globalThis[KEY]?.stop();return;}replyDock();if(dragPointer!==null)return;activity();watchSizes();};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(tick);};
   // Panels can resize or be hidden without a relevant DOM change.
   const sizes=new ResizeObserver(schedule); let watched=new Set();
