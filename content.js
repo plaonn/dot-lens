@@ -34,8 +34,8 @@
     '.dl-group button::after{content:"";width:5px;height:5px;margin:0 3px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}',
     '.dl-group button[aria-expanded=true]::after{transform:translateY(-1px) rotate(45deg)}',
     '.dl-more{margin:12px 0 4px} .dl-more button{font-size:12px;opacity:.65} .dl-more button:hover{opacity:1;text-decoration:underline}',
-    'main.thread-pane.dl-shrink{--orbit-messages-content-x:0!important;align-self:stretch!important;justify-self:start!important;height:100%!important;min-height:0!important;width:calc(100% - var(--dl-shrink))!important;max-width:calc(100% - var(--dl-shrink))!important;overflow:visible!important}',
-    'main.thread-pane.dl-shrink .conversation-footer{--orbit-messages-content-x:0!important}',
+    'main.thread-pane[data-dl-shrink]{--orbit-messages-content-x:0!important;align-self:stretch!important;justify-self:start!important;height:100%!important;min-height:0!important;width:calc(100% - var(--dl-shrink))!important;max-width:calc(100% - var(--dl-shrink))!important;overflow:visible!important}',
+    'main.thread-pane[data-dl-shrink] .conversation-footer{--orbit-messages-content-x:0!important}',
     '.dl-compose{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;z-index:41}',
     '.dl-compose button,.dl-preview>button{border-radius:22px;background:#503aa7;color:white;padding:10px 18px;font-size:14px;pointer-events:auto}',
     '.dl-compose button:hover,.dl-preview>button:hover{background:#39297b}',
@@ -49,9 +49,9 @@
     '.dl-grip{position:absolute;z-index:35;width:14px;pointer-events:auto;display:grid;place-items:center;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}',
     '.dl-grip::after{content:"";width:5px;height:52px;border-radius:3px;background:#8889;transition:height .12s,background .12s}',
     '.dl-grip:hover::after,.dl-grip:focus-visible::after,.dl-grip.dl-dragging::after{height:84px;background:#a88afa}',
-    'main.thread-pane .reply-chain-panel.dl-dock{position:absolute!important;left:var(--dl-x)!important;right:auto!important;top:var(--dl-y)!important;bottom:auto!important;transform:none!important;translate:none!important;margin:0!important;width:var(--dl-w)!important;max-width:none!important;height:var(--dl-h)!important;max-height:var(--dl-h)!important;min-height:0!important;z-index:40!important}',
+    'main.thread-pane .reply-chain-panel[data-dl-dock]{position:absolute!important;left:var(--dl-x)!important;right:auto!important;top:var(--dl-y)!important;bottom:auto!important;transform:none!important;translate:none!important;margin:0!important;width:var(--dl-w)!important;max-width:none!important;height:var(--dl-h)!important;max-height:var(--dl-h)!important;min-height:0!important;z-index:40!important}',
     // Dot sizes the sheet from the whole chat area, so it must be tied to the docked panel.
-    'main.thread-pane .reply-chain-panel.dl-dock .reply-chain-sheet{width:100%!important;max-width:none!important}',
+    'main.thread-pane .reply-chain-panel[data-dl-dock] .reply-chain-sheet{width:100%!important;max-width:none!important}',
   ].join("\n");
   document.documentElement.append(css);
   let frame=0;
@@ -169,7 +169,11 @@
   const openButton='button.reply-chain-count[data-action="open-reply-chain"]';
   const closeButton='button[aria-label="답글 닫기"],button[aria-label="Close replies"],button[aria-label="Close thread"]';
   const rootId=panel=>panel.querySelector('.reply-chain-transcript .message-row[data-message-id]')?.dataset.messageId;
-  function source(thread,id){
+  // Activity reuses the panel and rewrites its className. Keep layout markers
+  // independent of Dot's classes and return through the selected activity step.
+  const stepSelector='button[data-activity-chat-trigger][aria-current="step"]';
+  function source(thread,id,step){
+    if(step)return step.isConnected&&step.matches(stepSelector)?step:null;
     if(!id)return null;
     return thread.querySelector('.messages-scroll:not(.reply-chain-transcript) .message-row[data-message-id="'+CSS.escape(id)+'"] '+openButton);
   }
@@ -182,14 +186,16 @@
     const panel=priorReply,thread=priorThread;
     if(!panel?.isConnected||!dockOn||preview)return;
     const id=rootId(panel),close=panel.querySelector(closeButton),sheet=panel.querySelector('.reply-chain-sheet');
-    const opener=source(thread,id);
-    if(!close||!sheet||!opener)return;
+    const step=panel.hasAttribute('data-activity-topic-chat')?document.querySelector(stepSelector):null;
+    const opener=source(thread,id,step);
+    if(!close||!sheet||!opener||!sheet.querySelector('.reply-chain-transcript'))return;
     const box=button('dl-preview',()=>{
       if(preview?.box!==box||preview.url!==location.href)return;
-      const opener=source(thread,id);
+      const opener=source(thread,id,step);
       if(opener&&!thread.querySelector('.reply-chain-host-open'))opener.click();
     });
-    label(box.firstChild,'정지 화면 · 눌러서 답장으로 돌아가기');
+    label(box.firstChild,'여기에 답장 쓰기');
+    box.firstChild.title='스레드를 다시 열면 새 답글도 표시됩니다';
     const copy=sheet.cloneNode(true);
     copy.inert=true;copy.setAttribute('aria-hidden','true');
     for(const el of copy.querySelectorAll('iframe,script,video,audio,object,embed,.composer-wrap,.dl-ui'))el.remove();
@@ -199,7 +205,7 @@
     box.prepend(copy);
     const badge=document.createElement('div');
     badge.className='dl-ui dl-destination';badge.textContent='메인 대화에 작성 중 · 답장과 초안 공유';
-    preview={box,badge,id,opener,url:location.href,closing:panel,scroll:sheet.querySelector('.reply-chain-transcript').scrollTop};
+    preview={box,badge,id,step,opener,url:location.href,closing:panel,scroll:sheet.querySelector('.reply-chain-transcript').scrollTop};
     // Abandon the snapshot if Dot ignores the close request.
     preview.timer=setTimeout(()=>{if(preview?.closing===panel){dropPreview();schedule();}},1200);
     close.click();
@@ -219,10 +225,10 @@
     const width=target.shrink+'px';
     if(thread.style.getPropertyValue('--dl-shrink')===width)return;
     motion?.cancel();motion=null;
-    const list=thread.classList.contains('dl-shrink')&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+    const list=thread.hasAttribute('data-dl-shrink')&&!matchMedia('(prefers-reduced-motion: reduce)').matches
       &&thread.querySelector('.messages-scroll:not(.reply-chain-transcript) .message-list');
     const before=list&&list.getBoundingClientRect();
-    thread.classList.add('dl-shrink');thread.style.setProperty('--dl-shrink',width);
+    thread.setAttribute('data-dl-shrink','');thread.style.setProperty('--dl-shrink',width);
     if(!before?.width)return;
     const after=list.getBoundingClientRect();
     const transform=model.reflow(before,after);
@@ -232,12 +238,12 @@
     }
   }
   function releasePanel(){
-    if(priorReply){priorReply.classList.remove('dl-dock');for(const k of ['--dl-x','--dl-y','--dl-w','--dl-h'])priorReply.style.removeProperty(k);}
+    if(priorReply){priorReply.removeAttribute('data-dl-dock');for(const k of ['--dl-x','--dl-y','--dl-w','--dl-h'])priorReply.style.removeProperty(k);}
     priorReply=null;fit=null;grip?.remove();grip=null;dragPointer=null;compose?.remove();compose=null;
   }
   function clearDock() {
     dropPreview();releasePanel();motion?.cancel();motion=null;
-    priorThread?.classList.remove('dl-shrink');priorThread?.style.removeProperty('--dl-shrink');
+    priorThread?.removeAttribute('data-dl-shrink');priorThread?.style.removeProperty('--dl-shrink');
     priorThread=null;
   }
   function adjustSplit(w){
@@ -286,7 +292,7 @@
     const target=dockOn&&pane?.classList.contains('workspace')&&model.dock(pane.getBoundingClientRect(),innerWidth,ratio);
     if(!target||thread!==priorThread){clearDock();if(!target)return;}
     if(preview){
-      preview.opener=source(thread,preview.id);
+      preview.opener=source(thread,preview.id,preview.step);
       if(preview.url!==location.href||!preview.opener)dropPreview();
       else if(!reply){
         preview.closing=null;
@@ -304,14 +310,15 @@
         compose=button('dl-compose',writeMain);
       }
       if(compose.parentElement!==host)host.append(compose);
-      const available=reply.querySelector(closeButton)&&source(thread,rootId(reply));
+      const step=reply.hasAttribute('data-activity-topic-chat')?document.querySelector(stepSelector):null;
+      const available=reply.querySelector(closeButton)&&source(thread,rootId(reply),step);
       compose.firstChild.disabled=!available;
-      label(compose.firstChild,available?'메인에 새 메시지 쓰기 · 초안 공유':'원본 메시지를 찾을 수 없음');
+      label(compose.firstChild,available?'여기에 메시지 쓰기':'원본 메시지를 찾을 수 없음');
     }
     const h=host.getBoundingClientRect();
     const vars={'--dl-x':target.x-h.x,'--dl-y':target.top-h.y,'--dl-w':target.width,'--dl-h':target.height};
     for(const [name,value] of Object.entries(vars))reply.style.setProperty(name,Math.round(value)+'px');
-    reply.classList.add('dl-dock');fit=target;
+    reply.setAttribute('data-dl-dock','');fit=target;
     const handle=gripFor(reply);handle.style.left='-11px';
     handle.style.top='0px';handle.style.height=Math.round(target.height)+'px';
     handle.setAttribute('aria-valuemin',String(target.min));handle.setAttribute('aria-valuemax',String(target.max));
@@ -335,6 +342,8 @@
   function relevant(r){
     const t=r.target.nodeType===1?r.target:r.target.parentElement;
     if(!t||local(t))return false;
+    if(r.attributeName==='aria-current')return t.hasAttribute('data-activity-chat-trigger');
+    if(r.attributeName==='class'&&t===priorReply&&r.oldValue!==t.className)return true;
     if(preview&&(preview.url!==location.href||!preview.opener.isConnected||
       r.attributeName==='data-message-id'&&t.contains(preview.opener)))return true;
     if(compose&&compose.firstChild.disabled&&t.closest('.reply-chain-panel'))return true;
@@ -344,7 +353,7 @@
     return t.closest('[role=region]')!==null||nodes.some(holdsPart);
   }
   const changes=new MutationObserver(records=>{if(!frame&&records.some(relevant))schedule();});
-  changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-message-id']});
+  changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-message-id','aria-current']});
   window.navigation?.addEventListener('currententrychange',schedule);
   window.addEventListener('resize',schedule);
   globalThis[KEY]={stop(){chrome.storage.onChanged.removeListener(onSettings);changes.disconnect();sizes.disconnect();window.navigation?.removeEventListener('currententrychange',schedule);window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);freeActivity();clearDock();css.remove();delete globalThis[KEY];}};
