@@ -421,6 +421,12 @@
         e.stopImmediatePropagation();e.preventDefault();return;
       }
     }
+    // The header avatar opens the profile/summary; keep the thread open for it too.
+    if(priorReply&&e.button===0&&(e.type==='pointerdown'||e.type==='mousedown')&&
+       /프로필 (열기|닫기)$|^(Open|Close) .*profile$/i.test(e.target.closest?.('button[aria-label]')?.getAttribute('aria-label')||'')&&
+       !e.target.closest('.reply-chain-panel,.dl-ui')){
+      e.stopImmediatePropagation();return;
+    }
     // Dot dismisses the thread on an outside press, before the button's click.
     if(compose&&e.composedPath().includes(compose.firstChild)){
       e.stopImmediatePropagation();
