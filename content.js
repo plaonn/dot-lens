@@ -40,19 +40,19 @@
     '@media(min-width:960px){main.thread-pane .message-list>.typing-indicator{height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:clip!important;transition:none!important}}',
     '.dl-typing{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:15px;line-height:24px;white-space:nowrap;z-index:1}',
     'body>.dl-typing{position:fixed;top:26px;right:50%;z-index:45;background:Canvas;color:CanvasText;border-radius:14px;padding:0 9px}',
-    '.dl-compose{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;z-index:41}',
+    '.dl-compose{position:absolute;inset:auto 0 12px;display:flex;justify-content:center;pointer-events:none;z-index:41}',
     '.dl-preview{position:fixed;z-index:42;pointer-events:auto;display:flex;flex-direction:column;align-items:center;overflow:hidden}',
     '.dl-preview .reply-chain-sheet{flex:none;height:calc(100% - var(--dl-inset))!important;margin-bottom:var(--dl-inset)!important;opacity:1!important;min-height:0;width:100%!important;max-width:none!important;transform:none!important;animation:none!important;pointer-events:none!important}',
     '.dl-preview .reply-chain-transcript{height:calc(100% - var(--dl-tail))!important;flex:none!important}',
-    '.dl-preview>button{position:static;flex:none;margin-top:calc(-1 * var(--dl-reserve));height:var(--dl-reserve)}',
-    '.dl-compose button,.dl-preview>button{width:min(100%,808px);padding:0;background:transparent;color:white;font-size:14px;pointer-events:auto;display:grid;place-items:center}',
-    '.dl-compose button{height:100%}',
-    '.dl-compose button span,.dl-preview>button span{background:#503aa7;border-radius:24px;display:grid;place-items:center;width:calc(100% - 24px);height:calc(100% - 14px);max-height:56px;pointer-events:none;grid-template-columns:1fr;justify-self:stretch;margin-inline:12px}',
+    // The preview ends 6px above the workspace bottom. Align both 48px buttons 12px from it.
+    '.dl-preview>button{position:static;z-index:1;flex:none;margin-top:-54px}',
+    '.dl-compose button,.dl-preview>button{width:min(calc(100% - 40px),768px);height:48px;padding:0;background:transparent;color:white;font-size:14px;pointer-events:auto;display:grid;place-items:center}',
+    '.dl-compose button span,.dl-preview>button span{background:#503aa7;border-radius:24px;display:grid;place-items:center;width:100%;height:100%;pointer-events:none}',
     '.dl-compose button:hover span,.dl-preview>button:hover span{background:#39297b}',
     '@media(prefers-reduced-motion:no-preference){.dl-compose button span,.dl-preview>button span{animation:dl-open .18s ease-out}@keyframes dl-open{from{clip-path:inset(0 12% round 24px)}to{clip-path:inset(0 round 24px)}}}',
     '.dl-preview>button::after{content:"";position:absolute;inset:0}',
     '.dl-destination{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#503aa7;color:white;border-radius:12px;font-size:12px;padding:3px 10px;white-space:nowrap;pointer-events:none}',
-    '.dl-compose button:disabled{opacity:.6;cursor:default}',
+    '.dl-compose button:disabled{visibility:hidden}',
     // Dot makes the reply panel ignore the pointer; the handle inside it must opt back in.
     '.dl-grip{position:absolute;z-index:35;width:14px;pointer-events:auto;display:grid;place-items:center;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}',
     '.dl-grip::after{content:"";width:5px;height:52px;border-radius:3px;background:#8889;transition:height .12s,background .12s}',
@@ -206,14 +206,30 @@
     clearTimeout(preview.timer);
     preview.box.remove();preview.badge.remove();preview=null;
   }
-  function writeMain(){
+  function switchTarget(thread,panel){
+    const id=rootId(panel),close=panel.querySelector(closeButton);
+    const activity=panel.hasAttribute('data-activity-topic-chat');
+    const step=activity?document.querySelector(stepSelector):null;
+    const opener=activity&&!step?null:source(thread,id,step);
+    const sheet=panel.querySelector('.reply-chain-sheet');
+    const transcript=sheet?.querySelector('.reply-chain-transcript');
+    return {id,close,step,opener,sheet,transcript,canReturn:!!(opener&&transcript)};
+  }
+  function updateSwitch(thread,panel){
+    const target=switchTarget(thread,panel),control=compose.firstChild;
+    control.disabled=!target.close||target.close.disabled;
+    control.toggleAttribute('data-dl-close-only',!target.canReturn);
+    label(control.firstChild,target.canReturn?'여기에 메시지 쓰기':'답장창 닫고 메인에 쓰기');
+    return target;
+  }
+  function writeMain(closeOnlyAtPress){
     const panel=priorReply,thread=priorThread;
     if(!panel?.isConnected||!dockOn||preview)return;
-    const id=rootId(panel),close=panel.querySelector(closeButton),sheet=panel.querySelector('.reply-chain-sheet');
-    const step=panel.hasAttribute('data-activity-topic-chat')?document.querySelector(stepSelector):null;
-    const opener=source(thread,id,step);
-    const transcript=sheet?.querySelector('.reply-chain-transcript');
-    if(!close||!opener||!transcript)return;
+    // Never silently turn a preview click into a close-only action.
+    const warned=compose.firstChild.hasAttribute('data-dl-close-only');
+    const {id,close,step,opener,sheet,transcript,canReturn}=updateSwitch(thread,panel);
+    if(!close||close.disabled)return;
+    if(!canReturn){if(warned&&closeOnlyAtPress!==false)close.click();return;}
     const box=button('dl-preview',()=>{
       if(preview?.box!==box||preview.url!==location.href)return;
       const opener=source(thread,id,step);
@@ -222,9 +238,7 @@
     const caption=document.createElement('span');
     caption.textContent='여기에 답장 쓰기';box.firstChild.append(caption);
     // The native sheet overlaps the composer. Preserve both heights independently.
-    const reserve=panel.querySelector('.reply-chain-composer')?.offsetHeight||64;
     box.style.setProperty('--dl-tail',sheet.clientHeight-transcript.offsetHeight+'px');
-    box.style.setProperty('--dl-reserve',reserve+'px');
     box.style.setProperty('--dl-inset',Math.max(0,panel.offsetHeight-sheet.offsetHeight)+'px');
     box.firstChild.title='스레드를 다시 열면 새 답글도 표시됩니다';
     const copy=sheet.cloneNode(true);
@@ -291,12 +305,14 @@
   function adjustSplit(w){
     if(!fit)return;ratio=Math.max(fit.min,Math.min(fit.max,w))/fit.available;schedule();
   }
+  let closeOnlyAtPress=false;
   function isolateGrip(e){
     // Dot dismisses the thread on an outside press, before the button's click.
     if(compose&&e.composedPath().includes(compose.firstChild)){
       e.stopImmediatePropagation();
+      if(e.type==='pointerdown')closeOnlyAtPress=compose.firstChild.hasAttribute('data-dl-close-only');
       if(e.type==='pointerdown'||e.type==='mousedown')e.preventDefault();
-      if(e.type==='click'&&e.button===0&&!compose.firstChild.disabled){writeMain();schedule();}
+      if(e.type==='click'&&e.button===0&&!compose.firstChild.disabled){writeMain(e.detail===0||closeOnlyAtPress);schedule();}
       return;
     }
     const direct=grip&&e.composedPath().includes(grip),dragging=dragPointer!==null&&(e.pointerId===dragPointer||!('pointerId' in e));
@@ -357,10 +373,7 @@
       }
       if(compose.parentElement!==host)host.append(compose);
       easeWidth(compose.firstChild,oldWidth);
-      const step=reply.hasAttribute('data-activity-topic-chat')?document.querySelector(stepSelector):null;
-      const available=reply.querySelector(closeButton)&&source(thread,rootId(reply),step);
-      compose.firstChild.disabled=!available;
-      label(compose.firstChild.firstChild,available?'여기에 메시지 쓰기':'원본 메시지를 찾을 수 없음');
+      updateSwitch(thread,reply);
     }
     const h=host.getBoundingClientRect();
     const vars={'--dl-x':target.x-h.x,'--dl-y':target.top-h.y,'--dl-w':target.width,'--dl-h':target.height};
@@ -377,7 +390,7 @@
   // Panels can resize or be hidden without a relevant DOM change.
   const sizes=new ResizeObserver(schedule); let watched=new Set();
   function watchSizes(){
-    const next=new Set([document.querySelector('main.thread-pane')?.parentElement,...listRegions(),...document.querySelectorAll(sidebar)].filter(Boolean));
+    const next=new Set([document.querySelector('main.thread-pane')?.parentElement,priorReply?.parentElement,...listRegions(),...document.querySelectorAll(sidebar)].filter(Boolean));
     for(const el of watched)if(!next.has(el))sizes.unobserve(el);
     for(const el of next)if(!watched.has(el))sizes.observe(el);
     watched=next;
@@ -386,23 +399,30 @@
   const PARTS='[role=region],main.thread-pane,.reply-chain-host-open,.reply-chain-panel,.typing-indicator,[data-sidebar-destination]', OPEN='reply-chain-host-open';
   const holdsPart=n=>n.nodeType===1&&(n.matches(PARTS)||n.querySelector(PARTS)!==null);
   const own=n=>n.nodeType===1&&n.classList.contains('dl-ui');
+  const switchParts=[openButton,closeButton,'.reply-chain-transcript','.message-row[data-message-id]',stepSelector].join(',');
   function relevant(r){
     const t=r.target.nodeType===1?r.target:r.target.parentElement;
     if(!t||local(t))return false;
+    if(r.attributeName==='disabled'||r.attributeName==='aria-label')return !!compose&&t.matches('button')&&priorReply.contains(t);
+    if(r.attributeName==='data-activity-topic-chat')return t===priorReply;
     if(r.attributeName==='aria-current')return t.matches('[data-activity-chat-trigger],[data-sidebar-destination]');
     if(r.attributeName==='data-visible'||r.attributeName==='data-replacing')return t.matches('.typing-indicator');
     if(r.type!=='attributes'&&t.closest('.typing-indicator'))return true;
     if(r.attributeName==='class'&&t===priorReply&&r.oldValue!==t.className)return true;
     if(preview&&(preview.url!==location.href||!preview.opener.isConnected||
       r.attributeName==='data-message-id'&&t.contains(preview.opener)))return true;
-    if(compose&&compose.firstChild.disabled&&t.closest('.reply-chain-panel'))return true;
+    if(compose){
+      if(r.attributeName==='data-message-id')return true;
+      if(r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(n=>
+        n.nodeType===1&&(n.matches(switchParts)||n.querySelector(switchParts))))return true;
+    }
     if(r.type==='attributes')return t.classList.contains(OPEN)!==(r.oldValue||'').split(/\s+/).includes(OPEN);
     const nodes=[...r.addedNodes,...r.removedNodes];
     if(nodes.length&&nodes.every(own))return false;
     return t.closest('[role=region]')!==null||nodes.some(holdsPart);
   }
   const changes=new MutationObserver(records=>{if(!frame&&records.some(relevant))schedule();});
-  changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-message-id','aria-current','data-visible','data-replacing']});
+  changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-message-id','aria-current','data-visible','data-replacing','disabled','aria-label','data-activity-topic-chat']});
   window.navigation?.addEventListener('currententrychange',schedule);
   window.addEventListener('resize',schedule);
   globalThis[KEY]={stop(){chrome.storage.onChanged.removeListener(onSettings);changes.disconnect();sizes.disconnect();window.navigation?.removeEventListener('currententrychange',schedule);window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);typing.remove();freeActivity();clearDock();css.remove();delete globalThis[KEY];}};
