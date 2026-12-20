@@ -6,6 +6,6 @@ chrome.action.onClicked.addListener(async (tab) => {
    if(!existing)return "start";
    existing.stop();return "stop";
   }});
-  if(result==="start")await chrome.scripting.executeScript({target:{tabId:tab.id},files:["model.js","content.js"]});
+  if(result==="start")await chrome.scripting.executeScript({target:{tabId:tab.id},files:["model.js","quiet.js","content.js"]});
  }catch(e){console.warn("Dot Lens did not activate:",e.message);}
 });

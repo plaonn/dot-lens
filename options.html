@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>Dot Lens 옵션</title>
+<style>
+  :root{color-scheme:light dark}
+  body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:20px;min-width:340px;max-width:520px}
+  label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+  input{margin:4px 0 0;width:16px;height:16px;flex:none}
+  strong{display:block;font-weight:600} small{display:block;font-size:13px;opacity:.7}
+</style>
+<label>
+  <input type="checkbox" id="easeStutter" disabled>
+  <span><strong>버벅임 완화</strong>
+  <small>활동 패널을 연 뒤 Dot 화면이 버벅이는 현상을 줄입니다. 열려 있는 Dot 탭에 바로 적용되고, 확장 아이콘으로 화면 기능을 꺼도 유지됩니다.</small></span>
+</label>
+<script src="options.js"></script>
+</html>

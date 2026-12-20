@@ -1,27 +1,28 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 require('./model.js');
-const {row,groups,dock,isDay,isActivityLabel,costlyRule}=globalThis.dotLensModel;
-test('maps rendered status, not topic words',()=>{
- assert.deepEqual(row('완료 관련 논의\n추적 중 · 실제 작업 상태 미확인'),{title:'완료 관련 논의',state:'tracking',label:'추적 중'});
- assert.equal(row('그 다음은?\n완료라고 보이는 본문'),null);
- assert.equal(row('검토 요청\nNeeds attention · next').state,'attention');
- assert.equal(row('프로젝트\n완료 · 종료').state,'complete');
- assert.equal(row('미상\n새로운 상태 · details'),null);
+const {stateOf,groups,dock,isDay,isActivityLabel,costlyRule}=globalThis.dotLensModel;
+test('maps status labels and keeps unknown ones visible',()=>{
+ assert.equal(stateOf('진행 중'),'tracking');assert.equal(stateOf('추적 중'),'tracking');
+ assert.equal(stateOf('Needs attention'),'attention');assert.equal(stateOf(' 완료 '),'complete');
+ assert.equal(stateOf('새로운 상태'),'other');
 });
-test('priority groups preserve native latest-first within each group',()=>{
- const list=[{state:'complete',n:4},{state:'tracking',n:3},{state:'attention',n:2},{state:'tracking',n:1}];
- assert.deepEqual(groups(list).map(([s,l])=>[s,l.map(x=>x.n)]),[['attention',[2]],['tracking',[3,1]],['complete',[4]]]);
+test('groups by urgency, keeps native order inside, drops empty groups',()=>{
+ const list=[{state:'complete',n:4},{state:'tracking',n:3},{state:'other',n:5},{state:'attention',n:2},{state:'tracking',n:1}];
+ assert.deepEqual(groups(list).map(([s,l])=>[s,l.map(x=>x.n)]),[['attention',[2]],['other',[5]],['tracking',[3,1]],['complete',[4]]]);
+ assert.deepEqual(groups([{state:'complete'}]).map(([s])=>s),['complete']);
 });
-test('does not dock where either panel would be too narrow',()=>{
- const p={left:340,right:1710,top:0,height:865};
- const a=dock(p,{left:1362},1710);assert.ok(a.x>=880);assert.ok(a.x+a.width<1362);
- assert.equal(dock({left:0,right:850,top:0,height:860},null,850),null);
- assert.equal(dock(p,{left:1100},1710),null);
-});test('resizable divider clamps both panes and widens replies when asked',()=>{const p={left:340,right:1710,top:0,height:865};
- const base=dock(p,null,1710),wide=dock(p,null,1710,.9),narrow=dock(p,null,1710,.1);
+test('docks inside the chat area and below the header buttons',()=>{
+ const pane={left:341,right:1261,top:0,height:1000},d=dock(pane,1600);
+ assert.ok(d.x-pane.left>=508);assert.ok(d.x+d.width<=1257);assert.ok(d.top>=52);assert.ok(d.top+d.height<=1000);
+ assert.equal(dock({left:0,right:850,top:0,height:860},850),null);
+ assert.equal(dock({left:341,right:941,top:0,height:900},1280),null);
+});
+test('resizable divider clamps both panes and widens replies when asked',()=>{
+ const pane={left:340,right:1710,top:0,height:865};
+ const base=dock(pane,1710),wide=dock(pane,1710,.9),narrow=dock(pane,1710,.1);
  assert.ok(wide.width>base.width&&base.width>narrow.width);
  assert.equal(wide.width,wide.max);assert.equal(narrow.width,narrow.min);
- assert.ok(wide.x-p.left>=508);
+ assert.ok(wide.x-pane.left>=508);
 });
 test('recognizes day headings without hiding topic titles',()=>{
  for(const x of ['오늘','어제','목요일','12월 3일','2025년 12월 3일','Today','Thursday','Dec 3'])assert.ok(isDay(x),x);

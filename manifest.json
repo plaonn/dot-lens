@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Dot Lens",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Dock Dot replies and group Activity by status; local and on demand.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "action": {
     "default_title": "Toggle Dot Lens in this tab"
@@ -20,9 +21,14 @@
       ],
       "js": [
         "model.js",
+        "quiet.js",
         "content.js"
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  }
 }
