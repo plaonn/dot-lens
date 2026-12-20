@@ -1,0 +1,113 @@
+name: GitHub Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate and package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      zip_name: ${{ steps.meta.outputs.zip_name }}
+      zip_sha256: ${{ steps.pkg.outputs.sha256 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate tag, manifest version, syntax, and release notes
+        id: meta
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "${REF_TYPE}" != "tag" ]]; then
+            echo "::error::GitHub Release workflow must run from a version tag."
+            exit 1
+          fi
+          node scripts/release.mjs check-version "${REF_NAME}"
+          node scripts/release.mjs check-syntax
+          node scripts/release.mjs check-notes "${REF_NAME}"
+          VERSION="${REF_NAME#v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${REF_NAME}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=dot-lens-${REF_NAME}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Run Node tests
+        run: node --test model.test.cjs tests/*.test.mjs
+
+      - name: Package allowlist extension ZIP
+        id: pkg
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip_name }}
+        run: |
+          set -euo pipefail
+          OUT="${RUNNER_TEMP}/${ZIP_NAME}"
+          SHA="$(node scripts/release.mjs package "${TAG}" "${OUT}" --print-sha256)"
+          unzip -l "${OUT}"
+          echo "sha256=${SHA}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish GitHub Release
+    needs: validate
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Rebuild deterministic allowlist ZIP and verify digest
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+          ZIP_NAME: ${{ needs.validate.outputs.zip_name }}
+          EXPECTED_SHA256: ${{ needs.validate.outputs.zip_sha256 }}
+        run: |
+          set -euo pipefail
+          OUT="${RUNNER_TEMP}/${ZIP_NAME}"
+          ACTUAL_SHA256="$(node scripts/release.mjs package "${TAG}" "${OUT}" --print-sha256)"
+          if [[ "${ACTUAL_SHA256}" != "${EXPECTED_SHA256}" ]]; then
+            echo "::error::Deterministic ZIP digest mismatch (${ACTUAL_SHA256} != ${EXPECTED_SHA256})."
+            exit 1
+          fi
+
+      - name: Create or reconcile GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          ZIP_NAME: ${{ needs.validate.outputs.zip_name }}
+        run: node scripts/release.mjs publish "${TAG}" "${RUNNER_TEMP}/${ZIP_NAME}"
+
+      - name: Verify GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          ZIP_NAME: ${{ needs.validate.outputs.zip_name }}
+        run: node scripts/release.mjs verify "${TAG}" "${RUNNER_TEMP}/${ZIP_NAME}"

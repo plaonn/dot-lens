@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Syntax, tests, and package check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check syntax, manifest, and locales
+        run: node scripts/release.mjs check-syntax
+
+      - name: Run Node tests
+        run: node --test model.test.cjs tests/*.test.mjs
+
+      - name: Verify allowlist ZIP packaging (no publish)
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p 'JSON.parse(require("fs").readFileSync("manifest.json","utf8")).version')"
+          TAG="v${VERSION}"
+          OUT="${RUNNER_TEMP}/dot-lens-${TAG}.zip"
+          node scripts/release.mjs package "${TAG}" "${OUT}"
+          unzip -l "${OUT}"
