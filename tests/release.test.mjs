@@ -86,6 +86,18 @@ if (cmd === "upload") {
 out(2, "", "unexpected command\\n");
 `;
 
+// Failing gh shim placed ahead of system PATH (preserving /usr/bin tools such as zip/unzip
+// on Linux) so any unexpected gh call in dry-run logs and fails loudly.
+const FAILING_GH = `#!/usr/bin/env node
+const fs = require("fs");
+const S = process.env.FAKE_GH_STATE;
+const st = JSON.parse(fs.readFileSync(S, "utf8"));
+st.calls.push("FORBIDDEN_GH " + process.argv.slice(2).join(" "));
+fs.writeFileSync(S, JSON.stringify(st));
+process.stderr.write("gh must not be called in dry-run\\n");
+process.exit(99);
+`;
+
 const tempDirs = [];
 afterEach(() => {
   while (tempDirs.length) {
@@ -144,6 +156,11 @@ function makeWorkspace({ version = VERSION, notes = NOTES, release = null, build
   writeFileSync(path.join(binDir, "gh"), FAKE_GH);
   chmodSync(path.join(binDir, "gh"), 0o755);
 
+  const noGhBinDir = path.join(dir, "bin-no-gh");
+  mkdirSync(noGhBinDir, { recursive: true });
+  writeFileSync(path.join(noGhBinDir, "gh"), FAILING_GH);
+  chmodSync(path.join(noGhBinDir, "gh"), 0o755);
+
   const stateFile = path.join(dir, "gh-state.json");
   writeFileSync(stateFile, JSON.stringify({ calls: [], release, ...extra }));
 
@@ -159,15 +176,12 @@ function makeWorkspace({ version = VERSION, notes = NOTES, release = null, build
     pkgInfo = { zipPath, size: statSize, digest: `sha256:${sha256(zipPath)}` };
   }
 
-  return { dir, binDir, stateFile, zipPath, pkgInfo };
+  return { dir, binDir, noGhBinDir, stateFile, zipPath, pkgInfo };
 }
 
 function runScript(ws, args, { envExtra = {}, stripGh = false } = {}) {
-  const pathVal = stripGh
-    ? process.env.PATH.split(path.delimiter)
-        .filter((p) => !existsSync(path.join(p, "gh")))
-        .join(path.delimiter)
-    : `${ws.binDir}${path.delimiter}${process.env.PATH}`;
+  const shimDir = stripGh ? ws.noGhBinDir : ws.binDir;
+  const pathVal = `${shimDir}${path.delimiter}${process.env.PATH}`;
 
   const r = spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: ws.dir,
@@ -390,7 +404,24 @@ describe("package (allowlist ZIP)", () => {
 });
 
 describe("dry-run (local mode, no gh / no external publish)", () => {
-  test("succeeds with no gh binary on PATH and produces verified ZIP", () => {
+  test("gh-blocking shim intercepts gh ahead of system PATH while preserving system zip", () => {
+    const ws = makeWorkspace({ buildZip: false });
+    const env = {
+      ...process.env,
+      PATH: `${ws.noGhBinDir}${path.delimiter}${process.env.PATH}`,
+      FAKE_GH_STATE: ws.stateFile,
+    };
+    const ghProbe = spawnSync("gh", ["--version"], { cwd: ws.dir, encoding: "utf8", env });
+    assert.equal(ghProbe.status, 99, ghProbe.stdout + ghProbe.stderr);
+    assert.match(ghProbe.stderr, /gh must not be called in dry-run/);
+    const st = JSON.parse(readFileSync(ws.stateFile, "utf8"));
+    assert.deepEqual(st.calls, ["FORBIDDEN_GH --version"]);
+
+    const zipProbe = spawnSync("zip", ["-v"], { cwd: ws.dir, encoding: "utf8", env });
+    assert.equal(zipProbe.status, 0, zipProbe.stdout + zipProbe.stderr);
+  });
+
+  test("succeeds with gh blocked on PATH and produces verified ZIP", () => {
     const ws = makeWorkspace({ buildZip: false });
     const outZip = path.join(ws.dir, "dist", ZIP_NAME);
     const r = runScript(ws, ["dry-run", TAG, outZip], { stripGh: true });
@@ -400,11 +431,12 @@ describe("dry-run (local mode, no gh / no external publish)", () => {
     assert.deepEqual(r.st.calls, []);
   });
 
-  test("succeeds with a short valid note and no gh binary on PATH", () => {
+  test("succeeds with a short valid note and gh blocked on PATH", () => {
     const ws = makeWorkspace({ notes: "Fixed layout.\n", buildZip: false });
     const r = runScript(ws, ["dry-run", TAG], { stripGh: true });
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /Dry-run OK: v9\.9\.9 \(9\.9\.9\)/);
+    assert.deepEqual(r.st.calls, []);
   });
 
   test("fails closed when release notes are missing", () => {
@@ -412,6 +444,7 @@ describe("dry-run (local mode, no gh / no external publish)", () => {
     const r = runScript(ws, ["dry-run", TAG], { stripGh: true });
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /Missing release-notes\/v9\.9\.9\.md/);
+    assert.deepEqual(r.st.calls, []);
   });
 
   test("fails closed when release notes are whitespace only", () => {
@@ -419,6 +452,7 @@ describe("dry-run (local mode, no gh / no external publish)", () => {
     const r = runScript(ws, ["dry-run", TAG], { stripGh: true });
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /is empty/);
+    assert.deepEqual(r.st.calls, []);
   });
 
   test("fails closed when version mismatches tag", () => {
@@ -426,6 +460,7 @@ describe("dry-run (local mode, no gh / no external publish)", () => {
     const r = runScript(ws, ["dry-run", TAG], { stripGh: true });
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /does not match manifest\.json version/);
+    assert.deepEqual(r.st.calls, []);
   });
 
   test("fails closed when node unit tests fail", () => {
@@ -437,6 +472,7 @@ describe("dry-run (local mode, no gh / no external publish)", () => {
     const r = runScript(ws, ["dry-run", TAG], { stripGh: true });
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /Node unit tests failed/);
+    assert.deepEqual(r.st.calls, []);
   });
 });
 
