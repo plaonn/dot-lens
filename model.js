@@ -18,6 +18,13 @@
     return {width,x,top:pane.top+head,height:pane.height-head-6,min,max,available,right,
       shrink:Math.max(0,Math.round(pane.right-x+gap))};
   }
+  // With a centered transform origin, match both edges of the old message list.
+  function reflow(before,after){
+    if(!before.width||!after.width)return null;
+    const dx=before.left-after.left+(before.width-after.width)/2;
+    if(Math.abs(dx)<.5&&Math.abs(before.width-after.width)<.5)return null;
+    return 'translateX('+dx+'px) scaleX('+before.width/after.width+')';
+  }
   const dayText=/^(?:오늘|어제|그저께|[월화수목금토일]요일|이번 주|지난주|이번 달|지난달|Today|Yesterday|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|This week|Last week|This month|Last month|Earlier|(?:[0-9]+년 )?(?:[0-9]+월 )?[0-9]+일|[A-Z][a-z]{2,8} [0-9]{1,2}(?:, [0-9]{4})?)$/i;
   const isDay=text=>dayText.test(text.trim());
   const isActivityLabel=label=>/^(?:활동(?: 내역| 목록)?|Activity(?: history| list| feed)?)$/i.test((label||'').trim());
@@ -27,5 +34,5 @@
     const m=/^\.[\w-]+:not\(:hover, :focus-within\) \.([\w-]+):has\(> \.[\w-]+\) > :first-child$/.exec(selector||'');
     return m&&/^grid-column-end:\s*-1;?$/.test((declarations||'').trim())?m[1]:null;
   }
-  globalThis.dotLensModel={stateOf,groups,dock,isDay,isActivityLabel,costlyRule};
+  globalThis.dotLensModel={stateOf,groups,dock,reflow,isDay,isActivityLabel,costlyRule};
 })();

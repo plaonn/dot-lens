@@ -39,3 +39,11 @@ test('matches only the costly rule shape, whatever its class hashes',()=>{
  assert.equal(costlyRule('.a .b:has(> .c) > :first-child','grid-column-end: -1;'),null);
  assert.equal(costlyRule(sel+', .x','grid-column-end: -1;'),null);
 });
+test('reflow starts at the old edges for centered and fluid lists',()=>{
+ const {reflow}=globalThis.dotLensModel;
+ const old={left:100,width:750};
+ assert.equal(reflow(old,{left:100,width:600}),'translateX(75px) scaleX(1.25)');
+ assert.equal(reflow(old,{left:180,width:750}),'translateX(-80px) scaleX(1)');
+ assert.equal(reflow(old,old),null);
+ assert.equal(reflow(old,{left:100,width:0}),null);
+});

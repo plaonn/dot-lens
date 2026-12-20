@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dot Lens",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Dock Dot replies and group Activity by status; local and on demand.",
   "permissions": [
     "activeTab",
