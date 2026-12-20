@@ -6,7 +6,7 @@
   if(!model)return;
   const css=document.createElement("style");
   css.textContent = [
-    '.dl-ui{font:inherit;color:var(--text-primary,#eee)} .dl-ui button{font:inherit}',
+    '.dl-ui{font:inherit;color:inherit} .dl-ui button{font:inherit;color:inherit}',
     '.dl-toggle{font-size:12px!important;white-space:nowrap;border:1px solid #777;border-radius:7px;padding:4px 7px;cursor:pointer}',
     '.dl-tray{position:absolute;inset:59px 0 0;z-index:4;overflow:auto;padding:8px 14px 16px;background:var(--bg-elevated-secondary,var(--surface-elevated-secondary,#262626));color:var(--text-primary,#eee)}',
     '.dl-tray h3,.dl-tray summary{margin:9px 0 5px;padding:5px 3px;font-size:13px;font-weight:700}',
@@ -18,7 +18,8 @@
     '.dl-tabs{display:flex;gap:5px;align-items:center;margin-inline-start:auto;margin-inline-end:4px;z-index:3}',
     '.dl-toggle[aria-pressed="true"]{border-color:#a88afa;color:inherit;background:#a88afa2b}',
     '.dl-badge-holder{display:inline-block;font-size:11px;line-height:1.2;margin:3px 0 0;pointer-events:none}',
-    '.dl-native-grouped{display:flex!important;flex-direction:column!important;overflow:auto!important;min-height:0!important}',
+    '.dl-native-tail{order:2147483647!important}',
+    '.dl-native-grouped{gap:0!important;display:flex!important;flex-direction:column!important;overflow:auto!important;min-height:0!important}',
     '.dl-unwrap{display:contents!important}',
     '.dl-date-heading{display:none!important}',
     '.dl-native-card{order:var(--dl-rank)!important;flex-shrink:0!important}',
@@ -52,7 +53,7 @@
   }
   function clearSorted(){
     for(const el of marks){
-      el.classList.remove('dl-native-grouped','dl-unwrap','dl-date-heading','dl-native-card','dl-current-native');
+      el.classList.remove('dl-native-grouped','dl-unwrap','dl-date-heading','dl-native-card','dl-native-tail','dl-current-native');
       el.style.removeProperty('--dl-rank');
     }
     marks.clear();
@@ -80,10 +81,10 @@
     if(next===mode)return;
     cleanupTray();clearInline();clearAdvanced();clearDetail();mode=next;schedule();
   }
-  function ensureTabs(r,f){
+  function ensureTabs(r,anchor){
     if(r===region&&tabs?.isConnected)return;
     freeActivity();region=r;region.classList.add('dl-activity-region');
-    owner=f.parentElement?.parentElement;if(!owner)return;
+    owner=anchor;if(!owner)return;
     tabs=document.createElement('div');tabs.className='dl-ui dl-tabs';tabs.setAttribute('aria-label','Dot Lens 보기');
     tabs.append(button('원본+',()=>setMode('advanced')),button('작업판',()=>setMode('digest')),
       button('상태순',()=>{sorted=!sorted;clearAdvanced();schedule();}),
@@ -106,8 +107,8 @@
     else following=null;
     if(!sorted||!host||rows.length<2)return;
     // CSS changes only: do not move or clone native React cards.
-    const flat=new Set(), headings=new Set();
-    const isDate=x=>x.childElementCount<2&&/^(?:오늘|어제|이번 주|지난주|이번 달|Today|Yesterday|This week|Last week|Earlier|(?:[0-9]+월 )?[0-9]+일|[A-Z][a-z]{2} [0-9]{1,2})$/i.test(textOnly(x));
+    const flat=new Set(), headings=new Set(), tails=new Set();
+    const isDate=x=>x.childElementCount<2&&model.isDay(textOnly(x));
     for(const {b} of rows){
       for(let x=b.parentElement;x&&x!==host;x=x.parentElement){
         if(!['DIV','SECTION','LI','UL','OL'].includes(x.tagName)||x.matches('[role=dialog],[role=menu]'))return;
@@ -118,11 +119,13 @@
     for(const wrap of wrappers) for(const el of wrap.children)
       if(!flat.has(el)&&!allowed.has(el)&&!local(el)){
         if (isDate(el)||el.matches(titleTags)&&!el.querySelector('button'))headings.add(el);
-        else if(el.getClientRects().length&&el.textContent.trim())return; // Unrecognized native structure: keep original ordering.
+        else if(el.textContent.trim()){if(isVisible(el))return;} // Unrecognized native structure: keep original ordering.
+        else tails.add(el); // Keep the empty load-more sentinel below every card.
       }
     touch(host,'dl-native-grouped');
     for(const el of flat)touch(el,'dl-unwrap');
     for(const el of headings)touch(el,'dl-date-heading');
+    for(const el of tails)touch(el,'dl-native-tail');
     let index=0;
     const grouped=model.groups(rows).flatMap(([,xs])=>xs);
     const ordered=current?[current,...grouped.filter(x=>x!==current)]:grouped;
@@ -183,6 +186,14 @@
     return null;
   }
   const nativeFilter=()=>document.querySelector('button[aria-label="활동 필터링"],button[aria-label="Filter activity"]');
+  const listRegions=()=>[...document.querySelectorAll('[role=region][aria-label]')].filter(r=>model.isActivityLabel(r.getAttribute('aria-label')));
+  // The filter used to live inside the list region; it now sits in the page header and is absent on narrow windows.
+  function nativeList(){
+    const f=nativeFilter(), own=f?.closest('[role=region]');
+    if(own)return isVisible(own)?{region:own,anchor:f.parentElement?.parentElement,filter:f}:null;
+    const r=listRegions().find(isVisible);
+    return r?{region:r,anchor:[...r.children].find(x=>!local(x)),filter:null}:null;
+  }
   async function collectRecent(one){
     if(collector||mode!=='digest')return;
     const token={cancelled:false};collector=token;
@@ -196,38 +207,54 @@
         const candidates=[...rowRegistry].filter(([b,t])=>t===title&&b.isConnected);
         if(candidates.length!==1)break;
         candidates[0][0].click();
-        await waitFor(()=>token.cancelled||selected===title&&detailCache.has(title)||!nativeFilter()&&detailArea);
-        if(token.cancelled||mode!=='digest'||nativeFilter())break;
+        // The heading renders before its steps, so wait for the steps themselves.
+        await waitFor(()=>token.cancelled||selected===title&&detailCache.has(title),5000);
+        if(token.cancelled||mode!=='digest'||nativeList())break;
         const area=detailArea;
         if(!area)break;
-        const panels=[area,area.parentElement,area.parentElement?.parentElement].filter(Boolean);
+        const panels=[area,area.parentElement,area.parentElement?.parentElement,document].filter(Boolean);
         let back=null;
         for(const root of panels){
           const matches=[...root.querySelectorAll('button[aria-label],button[title]')].filter(b=>
-            isVisible(b)&&/^(?:뒤로(?: 가기)?|Back|Go back|활동 목록(?:으로 돌아가기)?)$/i.test(b.getAttribute('aria-label')||b.getAttribute('title')||''));
+            isVisible(b)&&/^(?:뒤로(?: 가기)?|Back|Go back|활동(?: 목록)?으로 돌아가기|활동 목록|Back to activity)$/i.test(b.getAttribute('aria-label')||b.getAttribute('title')||''));
           if(matches.length===1){back=matches[0];break;}
           if(matches.length>1)break;
         }
         if(!back||token.cancelled)break;
         back.click();
-        await waitFor(()=>token.cancelled||nativeFilter()&&rowRegistry.size);
+        await waitFor(()=>token.cancelled||nativeList()&&rowRegistry.size);
       }
     }finally{document.removeEventListener('pointerdown',cancel,true);collector=null;schedule();}
   }
+  function progressHeading(){
+    // Compare text before visibility: the latter forces layout.
+    const match=x=>x.childElementCount<=1&&x.textContent.length<40&&/^(진행 상황|Progress)$/i.test(x.textContent.trim())&&!local(x)&&isVisible(x);
+    for(const tags of ['h2,h3,h4,[role=heading]','p,span,div'])
+      for(const r of document.querySelectorAll('[role=region]')){
+        const hit=[...r.querySelectorAll(tags)].find(match);if(hit)return hit;
+      }
+    return null;
+  }
+  // Steps are either labelled buttons or an empty button laid over its list item.
+  function stepTitle(x){
+    const li=x.closest('li');
+    const text=x.innerText?.trim()||x.getAttribute('aria-label')?.trim()||(li?.querySelector('[role=heading]')??li)?.innerText||'';
+    return text.trim().split(/\r?\n/)[0];
+  }
   function displayDetail(){
-    const h=[...document.querySelectorAll(titleTags+', [role=region] p, [role=region] span, [role=region] div')]
-      .find(x=>!local(x)&&x.childElementCount<=1&&isVisible(x)&&/^(진행 상황|Progress)$/i.test(x.textContent.trim())&&x.closest('[role=region]'));
+    const h=progressHeading();
     const area=h?.closest('[role=region]');
     if(!h||!area){detailArea=null;clearDetail();return;}
     detailArea=area;
-    const options=[...area.querySelectorAll('button,[role=button]')].filter(x=>
+    const buttons=[...area.querySelectorAll('button,[role=button]')].filter(x=>
       !local(x)&&isVisible(x)&&(h.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_FOLLOWING));
-    const steps=options.map(x=>({x,title:(x.innerText||x.getAttribute('aria-label')||'').trim().split(/\r?\n/)[0]}))
+    const listed=buttons.filter(x=>x.closest('li')), options=listed.length?listed:buttons;
+    const steps=options.map(x=>({x,title:stepTitle(x)}))
       .filter(x=>x.title&&!/^(이전 업데이트 보기|작업이 시작되었습니다|Show earlier updates|Task started)$/i.test(x.title)).slice(-4).reverse();
     if(steps.length===0){clearDetail();return;}
     if(pendingJump&&performance.now()>pendingJump.until)pendingJump=null;
     if(pendingJump&&pendingJump.topic===selected){
-      const target=options.filter(x=>(x.innerText||x.getAttribute('aria-label')||'').trim().split(/\r?\n/)[0]===pendingJump.title);
+      const target=options.filter(x=>stepTitle(x)===pendingJump.title);
       pendingJump=null;if(target.length===1){target[0].click();return;}
     }
     if(selected){
@@ -254,10 +281,9 @@
   };
   document.addEventListener('click',recordNative,true);
   function activity() {
-    const f=nativeFilter();
-    const r=f?.closest('[role=region]');
-    if(!f||!r||!isVisible(r)){freeActivity();rowRegistry.clear();displayDetail();return;}
-    detailArea=null;clearDetail();ensureTabs(r,f);
+    const list=nativeList(), r=list?.region, f=list?.filter;
+    if(!list?.anchor){freeActivity();rowRegistry.clear();displayDetail();return;}
+    detailArea=null;clearDetail();ensureTabs(r,list.anchor);
     const rows=[];
     for(const b of r.querySelectorAll('button')){
       if(local(b))continue;
@@ -274,7 +300,7 @@
       if(i===4){t.hidden=mode!=='digest';t.removeAttribute('aria-pressed');}
     }
     if(rows.length===0){cleanupTray();clearAdvanced();return;}
-    const host=[...r.children].find(x=>x!==owner&&!local(x)&&rows.every(y=>x.contains(y.b))&&!x.contains(f));
+    const host=[...r.children].find(x=>!local(x)&&rows.every(y=>x.contains(y.b))&&!(f&&x.contains(f)));
     if(mode==='advanced'){clearInline();renderAdvanced(r,rows,host);}
     else renderDigest(r,rows,host);
   }
@@ -316,13 +342,14 @@
     });
     pane.append(grip);return grip;
   }
+  const outerPanel=el=>{let out=el;while(out?.parentElement?.closest('[role=region]'))out=out.parentElement.closest('[role=region]');return out;};
   function replyDock(){
     const thread=document.querySelector('main.thread-pane'), reply=thread?.querySelector('.reply-chain-host-open > .reply-chain-panel');
     const pane=thread?.parentElement, host=reply?.parentElement;
     if(!reply||!thread||!host||!pane?.classList.contains('workspace')||innerWidth<960){clearDock();return;}
     if(thread!==priorThread||reply!==priorReply)clearDock();
     const boundary=pane.getBoundingClientRect();
-    const panel=document.querySelector('button[aria-label="활동 필터링"],button[aria-label="Filter activity"]')?.closest('[role=region]')??detailArea;
+    const panel=outerPanel(region??detailArea);
     const ar=panel?.isConnected?panel.getBoundingClientRect():null;
     const target=model.dock(boundary,ar?.width>0?ar:null,innerWidth,ratio);
     if(!target){clearDock();return;}
@@ -337,11 +364,66 @@
     handle.setAttribute('aria-valuemin',String(target.min));handle.setAttribute('aria-valuemax',String(target.max));
     handle.setAttribute('aria-valuenow',String(target.width));
   }
-  const tick=()=>{frame=0;if(!/^\/dots\/[^/]+/.test(location.pathname)){globalThis[KEY]?.stop();return;}activity();replyDock();};
+  // Dot restyles the whole page on every insertion while this rule is live (about 80ms each).
+  // Turn it off only while nothing on the page can match it; put it back as soon as something can.
+  const quiet=[], seenSheets=new WeakSet(); let sheetCount=-1, scanJob=0;
+  function scanSheets(){
+    scanJob=0;sheetCount=document.styleSheets.length;
+    const walk=owner=>{
+      for(const rule of owner.cssRules){
+        if(rule.selectorText?.includes(':has(')){
+          const name=model.costlyRule(rule.selectorText,rule.style?.cssText);
+          if(name)quiet.push({rule,selector:rule.selectorText,users:document.getElementsByClassName(name),off:false});
+        }
+        if(rule.cssRules?.length)walk(rule);
+      }
+    };
+    for(const sheet of document.styleSheets){
+      if(seenSheets.has(sheet)||sheet===css.sheet)continue;
+      try{walk(sheet);seenSheets.add(sheet);}catch{} // Unreadable or still loading.
+    }
+    syncQuiet();
+  }
+  function syncQuiet(){
+    for(const q of quiet){
+      const off=q.users.length===0;
+      if(off!==q.off){q.rule.selectorText=off?'.dl-rule-off':q.selector;q.off=off;}
+    }
+  }
+  function restoreQuiet(){for(const q of quiet)if(q.off)q.rule.selectorText=q.selector;quiet.length=0;}
+  const queueScan=()=>{if(!scanJob)scanJob=requestIdleCallback(scanSheets,{timeout:500});};
+  const sheetLoaded=e=>{if(e.target?.tagName==='LINK')queueScan();};
+  document.addEventListener('load',sheetLoaded,true);
+
+  const tick=()=>{frame=0;if(!/^\/dots\/[^/]+/.test(location.pathname)){globalThis[KEY]?.stop();return;}activity();replyDock();watchSizes();};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(tick);};
-  const changes=new MutationObserver(records=>{if(records.some(r=>!local(r.target.nodeType===1?r.target:r.target.parentElement)))schedule();});
-  changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:keyNames});
+  // Panels can resize or be hidden without a relevant DOM change.
+  const sizes=new ResizeObserver(schedule); let watched=new Set();
+  function watchSizes(){
+    const next=new Set([document.querySelector('main.thread-pane')?.parentElement,nativeFilter()?.closest('[role=region]'),...listRegions(),outerPanel(detailArea)].filter(Boolean));
+    for(const el of watched)if(!next.has(el))sizes.unobserve(el);
+    for(const el of next)if(!watched.has(el))sizes.observe(el);
+    watched=next;
+  }
+  // Chat messages stream outside these panels, so most page changes need no work at all.
+  const PARTS='[role=region],main.thread-pane,.reply-chain-host-open,.reply-chain-panel', OPEN='reply-chain-host-open';
+  const holdsPart=n=>n.nodeType===1&&(n.matches(PARTS)||n.querySelector(PARTS)!==null);
+  const own=n=>n.nodeType===1&&n.classList.contains('dl-ui');
+  function relevant(r){
+    const t=r.target.nodeType===1?r.target:r.target.parentElement;
+    if(!t||local(t))return false;
+    if(r.type==='attributes')return r.attributeName==='class'?t.classList.contains(OPEN)!==(r.oldValue||'').split(/\s+/).includes(OPEN):follow;
+    const nodes=[...r.addedNodes,...r.removedNodes];
+    if(nodes.length&&nodes.every(own))return false;
+    if(t.closest(follow?'[role=region],.reply-chain-panel':'[role=region]'))return true;
+    return nodes.some(holdsPart);
+  }
+  const changes=new MutationObserver(records=>{
+    syncQuiet();if(document.styleSheets.length!==sheetCount)queueScan();
+    if(!frame&&records.some(relevant))schedule();
+  });
+  changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:[...keyNames,'class']});
   window.addEventListener('resize',schedule);
-  globalThis[KEY]={stop(){if(collector)collector.cancelled=true;changes.disconnect();window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);document.removeEventListener('click',recordNative,true);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);freeActivity();clearDetail();clearDock();css.remove();delete globalThis[KEY];}};
-  schedule();
+  globalThis[KEY]={stop(){if(collector)collector.cancelled=true;changes.disconnect();sizes.disconnect();cancelIdleCallback(scanJob);document.removeEventListener('load',sheetLoaded,true);restoreQuiet();window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);document.removeEventListener('click',recordNative,true);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);freeActivity();clearDetail();clearDock();css.remove();delete globalThis[KEY];}};
+  scanSheets();schedule(); // Quiet the rule first so the first render is cheap too.
 })();

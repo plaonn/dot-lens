@@ -22,5 +22,14 @@
     return {width,x,top:thread.top+6,height:thread.height-12,min,max,available,right,
       shrink:Math.max(0,Math.round(thread.right-x+gap))};
   }
-  globalThis.dotLensModel={row,groups,dock};
+  const dayText=/^(?:오늘|어제|그저께|[월화수목금토일]요일|이번 주|지난주|이번 달|지난달|Today|Yesterday|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|This week|Last week|This month|Last month|Earlier|(?:[0-9]+년 )?(?:[0-9]+월 )?[0-9]+일|[A-Z][a-z]{2,8} [0-9]{1,2}(?:, [0-9]{4})?)$/i;
+  const isDay=text=>dayText.test(text.trim());
+  const isActivityLabel=label=>/^(?:활동(?: 내역| 목록)?|Activity(?: history| list| feed)?)$/i.test((label||'').trim());
+  // Dot ships one :has() layout rule that makes every DOM insertion restyle the page.
+  // Match its shape, not its hashed class names. Returns the class that must exist for it to apply.
+  function costlyRule(selector, declarations) {
+    const m=/^\.[\w-]+:not\(:hover, :focus-within\) \.([\w-]+):has\(> \.[\w-]+\) > :first-child$/.exec(selector||'');
+    return m&&/^grid-column-end:\s*-1;?$/.test((declarations||'').trim())?m[1]:null;
+  }
+  globalThis.dotLensModel={row,groups,dock,isDay,isActivityLabel,costlyRule};
 })();

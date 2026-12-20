@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 require('./model.js');
-const {row,groups,dock}=globalThis.dotLensModel;
+const {row,groups,dock,isDay,isActivityLabel,costlyRule}=globalThis.dotLensModel;
 test('maps rendered status, not topic words',()=>{
  assert.deepEqual(row('완료 관련 논의\n추적 중 · 실제 작업 상태 미확인'),{title:'완료 관련 논의',state:'tracking',label:'추적 중'});
  assert.equal(row('그 다음은?\n완료라고 보이는 본문'),null);
@@ -22,4 +22,19 @@ test('does not dock where either panel would be too narrow',()=>{
  assert.ok(wide.width>base.width&&base.width>narrow.width);
  assert.equal(wide.width,wide.max);assert.equal(narrow.width,narrow.min);
  assert.ok(wide.x-p.left>=508);
+});
+test('recognizes day headings without hiding topic titles',()=>{
+ for(const x of ['오늘','어제','목요일','12월 3일','2025년 12월 3일','Today','Thursday','Dec 3'])assert.ok(isDay(x),x);
+ for(const x of ['목요일 회의 준비','오늘 할 일','Today plan','완료'])assert.ok(!isDay(x),x);
+});
+test('finds the activity list but not its outer panel',()=>{
+ for(const x of ['활동 내역','활동','Activity','Activity history'])assert.ok(isActivityLabel(x),x);
+ for(const x of ['dot 패널','활동 필터링','',null])assert.ok(!isActivityLabel(x),String(x));
+});
+test('matches only the costly rule shape, whatever its class hashes',()=>{
+ const sel='.aB1:not(:hover, :focus-within) .c-D2:has(> .e_F3) > :first-child';
+ assert.equal(costlyRule(sel,'grid-column-end: -1;'),'c-D2');
+ assert.equal(costlyRule(sel,'display: none;'),null);
+ assert.equal(costlyRule('.a .b:has(> .c) > :first-child','grid-column-end: -1;'),null);
+ assert.equal(costlyRule(sel+', .x','grid-column-end: -1;'),null);
 });
