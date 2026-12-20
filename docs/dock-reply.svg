@@ -45,6 +45,6 @@
 <rect x="628" y="156" width="84" height="6" rx="3" fill="#9db7ee"/>
 <rect x="628" y="170" width="59" height="6" rx="3" fill="#9db7ee"/>
 <rect x="601" y="130" width="8" height="48" rx="4" fill="#2f5fd0"/>
-<text x="605" y="198" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#2f5fd0" font-weight="600" text-anchor="middle">drag</text>
-<text x="605" y="211" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#2f5fd0" font-weight="400" text-anchor="middle">or ←/→</text>
+<text x="595" y="198" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#2f5fd0" font-weight="600" text-anchor="end">drag</text>
+<text x="595" y="211" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#2f5fd0" font-weight="400" text-anchor="end">or ←/→</text>
 </svg>
