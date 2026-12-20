@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dot Lens",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Dock Dot replies and group Activity by status; local and on demand.",
   "permissions": [
     "activeTab",
@@ -9,7 +9,12 @@
     "storage"
   ],
   "action": {
-    "default_title": "Toggle Dot Lens in this tab"
+    "default_title": "Toggle Dot Lens in this tab",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
   },
   "background": {
     "service_worker": "background.js"
@@ -30,5 +35,11 @@
   "options_ui": {
     "page": "options.html",
     "open_in_tab": false
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   }
 }
