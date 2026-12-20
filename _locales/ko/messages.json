@@ -1,0 +1,68 @@
+{
+  "extName": {
+    "message": "Dot Lens"
+  },
+  "extDescription": {
+    "message": "Dot 답장창을 대화 옆에 두고, 입력 중 표시를 사이드바로 모으고, Activity를 상태별로 묶어 봅니다. 비공식."
+  },
+  "actionTitle": {
+    "message": "이 탭에서 Dot Lens 켜기/끄기"
+  },
+  "groupAttention": {
+    "message": "내 답변 필요"
+  },
+  "groupOther": {
+    "message": "그 밖의 상태"
+  },
+  "groupTracking": {
+    "message": "진행 중"
+  },
+  "groupComplete": {
+    "message": "완료"
+  },
+  "loadMore": {
+    "message": "이전 활동 더 불러오기"
+  },
+  "showOriginal": {
+    "message": "Dot 원본 보기"
+  },
+  "showGrouped": {
+    "message": "상태별로 보기"
+  },
+  "writeHere": {
+    "message": "여기에 메시지 쓰기"
+  },
+  "closeAndWriteMain": {
+    "message": "답장창 닫고 메인에 쓰기"
+  },
+  "writeReplyHere": {
+    "message": "여기에 답장 쓰기"
+  },
+  "reopenHint": {
+    "message": "스레드를 다시 열면 새 답글도 표시됩니다"
+  },
+  "writingInMain": {
+    "message": "메인 대화에 작성 중 · 답장과 초안 공유"
+  },
+  "gripLabel": {
+    "message": "메인 대화와 답장창 너비 조절"
+  },
+  "gripHint": {
+    "message": "드래그해서 너비 조절, 더블클릭하면 기본 너비"
+  },
+  "optionsTitle": {
+    "message": "Dot Lens 옵션"
+  },
+  "optEaseStutterTitle": {
+    "message": "버벅임 완화"
+  },
+  "optEaseStutterDesc": {
+    "message": "활동 패널을 연 뒤 Dot 화면이 버벅이는 현상을 줄입니다. 열려 있는 Dot 탭에 바로 적용되고, 확장 아이콘으로 화면 기능을 꺼도 유지됩니다."
+  },
+  "optDockReplyTitle": {
+    "message": "답장창을 대화 옆에 열기"
+  },
+  "optDockReplyDesc": {
+    "message": "끄면 Dot 원래 방식대로 답장창이 메인 대화 위에 열립니다."
+  }
+}

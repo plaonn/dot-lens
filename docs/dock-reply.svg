@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="t d"><title id="t">Reply panel docked beside the chat</title><desc id="d">Left: Dot's default reply sheet covers the main chat. Right: with Dot Lens the reply panel sits beside the chat with a draggable handle between them.</desc>
+<rect x=".5" y=".5" width="759" height="299" rx="14" fill="#ffffff" stroke="#c9d3ea"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#6b7794"/></marker>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fde8d0"/><line x1="0" y1="0" x2="0" y2="6" stroke="#e7a23b" stroke-width="1.5"/></pattern></defs>
+<text x="24" y="34" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#6b7794" font-weight="600" text-anchor="start">Dot (default)</text>
+<text x="436" y="34" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#2f5fd0" font-weight="600" text-anchor="start">With Dot Lens</text>
+<rect x="24" y="50" width="300" height="226" rx="6" fill="#ffffff" stroke="#c9d3ea" />
+<rect x="24" y="50" width="52" height="226" rx="6" fill="#f3f6fc" stroke="#c9d3ea" />
+<rect x="34" y="66" width="32" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="34" y="82" width="22" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="34" y="98" width="32" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="34" y="114" width="22" height="6" rx="3" fill="#c9d3ea"/>
+<text x="200" y="72" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#6b7794" font-weight="600" text-anchor="middle">Main chat</text>
+<rect x="92" y="86" width="200" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="92" y="100" width="140" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="92" y="114" width="200" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="92" y="128" width="140" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="92" y="142" width="200" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="92" y="156" width="140" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="140" y="120" width="176" height="148" rx="6" fill="url(#hatch)" stroke="#e7a23b" />
+<text x="228" y="170" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" fill="#1f2a44" font-weight="600" text-anchor="middle">Reply sheet</text>
+<text x="228" y="188" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#1f2a44" font-weight="400" text-anchor="middle">covers the chat</text>
+<line x1="340" y1="164" x2="420" y2="164" stroke="#6b7794" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="436" y="50" width="300" height="226" rx="6" fill="#ffffff" stroke="#c9d3ea" />
+<rect x="436" y="50" width="52" height="226" rx="6" fill="#f3f6fc" stroke="#c9d3ea" />
+<rect x="446" y="66" width="32" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="446" y="82" width="22" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="446" y="98" width="32" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="446" y="114" width="22" height="6" rx="3" fill="#c9d3ea"/>
+<text x="540" y="72" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#6b7794" font-weight="600" text-anchor="middle">Main chat</text>
+<rect x="502" y="86" width="76" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="502" y="100" width="53" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="502" y="114" width="76" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="502" y="128" width="53" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="502" y="142" width="76" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="502" y="156" width="53" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="500" y="230" width="90" height="32" rx="8" fill="#dbe7ff" stroke="#2f5fd0" />
+<text x="545" y="250" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#2f5fd0" font-weight="600" text-anchor="middle">Write here</text>
+<rect x="618" y="66" width="106" height="196" rx="6" fill="#dbe7ff" stroke="#2f5fd0" />
+<text x="671" y="86" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#2f5fd0" font-weight="600" text-anchor="middle">Reply panel</text>
+<rect x="628" y="100" width="84" height="6" rx="3" fill="#9db7ee"/>
+<rect x="628" y="114" width="59" height="6" rx="3" fill="#9db7ee"/>
+<rect x="628" y="128" width="84" height="6" rx="3" fill="#9db7ee"/>
+<rect x="628" y="142" width="59" height="6" rx="3" fill="#9db7ee"/>
+<rect x="628" y="156" width="84" height="6" rx="3" fill="#9db7ee"/>
+<rect x="628" y="170" width="59" height="6" rx="3" fill="#9db7ee"/>
+<rect x="601" y="130" width="8" height="48" rx="4" fill="#2f5fd0"/>
+<text x="605" y="198" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#2f5fd0" font-weight="600" text-anchor="middle">drag</text>
+<text x="605" y="211" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#2f5fd0" font-weight="400" text-anchor="middle">or ←/→</text>
+</svg>

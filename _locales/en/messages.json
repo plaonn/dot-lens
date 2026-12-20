@@ -1,0 +1,68 @@
+{
+  "extName": {
+    "message": "Dot Lens"
+  },
+  "extDescription": {
+    "message": "Dock Dot reply threads beside the chat, show typing in the sidebar, and group Activity by status. Unofficial."
+  },
+  "actionTitle": {
+    "message": "Toggle Dot Lens in this tab"
+  },
+  "groupAttention": {
+    "message": "Needs your reply"
+  },
+  "groupOther": {
+    "message": "Other"
+  },
+  "groupTracking": {
+    "message": "In progress"
+  },
+  "groupComplete": {
+    "message": "Complete"
+  },
+  "loadMore": {
+    "message": "Load earlier activity"
+  },
+  "showOriginal": {
+    "message": "Show Dot's original list"
+  },
+  "showGrouped": {
+    "message": "Group by status"
+  },
+  "writeHere": {
+    "message": "Write a message here"
+  },
+  "closeAndWriteMain": {
+    "message": "Close reply panel and write in main chat"
+  },
+  "writeReplyHere": {
+    "message": "Write a reply here"
+  },
+  "reopenHint": {
+    "message": "Reopen the thread to see new replies too"
+  },
+  "writingInMain": {
+    "message": "Writing in the main chat · replies and draft are shared"
+  },
+  "gripLabel": {
+    "message": "Resize main chat and reply panel"
+  },
+  "gripHint": {
+    "message": "Drag to resize, double-click for default width"
+  },
+  "optionsTitle": {
+    "message": "Dot Lens options"
+  },
+  "optEaseStutterTitle": {
+    "message": "Reduce stutter"
+  },
+  "optEaseStutterDesc": {
+    "message": "Reduces Dot lag after opening the Activity panel. Applies to open Dot tabs immediately and stays on even if you turn off the page features with the toolbar icon."
+  },
+  "optDockReplyTitle": {
+    "message": "Open replies beside the chat"
+  },
+  "optDockReplyDesc": {
+    "message": "When off, the reply panel opens over the main chat, the way Dot does it by default."
+  }
+}

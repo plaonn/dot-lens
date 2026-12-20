@@ -1,15 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "Dot Lens",
-  "version": "1.0.1",
-  "description": "Dock Dot replies and group Activity by status; local and on demand.",
+  "name": "__MSG_extName__",
+  "default_locale": "en",
+  "version": "1.0.2",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "activeTab",
     "scripting",
     "storage"
   ],
   "action": {
-    "default_title": "Toggle Dot Lens in this tab",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

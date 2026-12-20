@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="t d"><title id="t">Typing indicator moved to the sidebar</title><desc id="d">Left: Dot's typing indicator sits inside the chat and pushes messages down. Right: Dot Lens shows a small bubble next to the Dot name in the sidebar and the chat does not move.</desc>
+<rect x=".5" y=".5" width="759" height="299" rx="14" fill="#ffffff" stroke="#c9d3ea"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#6b7794"/></marker>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fde8d0"/><line x1="0" y1="0" x2="0" y2="6" stroke="#e7a23b" stroke-width="1.5"/></pattern></defs>
+<text x="24" y="34" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#6b7794" font-weight="600" text-anchor="start">Dot (default)</text>
+<text x="436" y="34" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#2f5fd0" font-weight="600" text-anchor="start">With Dot Lens</text>
+<rect x="24" y="50" width="300" height="226" rx="6" fill="#ffffff" stroke="#c9d3ea" />
+<rect x="24" y="50" width="52" height="226" rx="6" fill="#f3f6fc" stroke="#c9d3ea" />
+<rect x="34" y="66" width="32" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="34" y="82" width="22" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="34" y="98" width="32" height="6" rx="3" fill="#c9d3ea"/>
+<circle cx="50" cy="150" r="9" fill="#98a3bd"/>
+<rect x="92" y="64" width="150" height="26" rx="6" fill="#f3f6fc" stroke="#c9d3ea" />
+<rect x="170" y="100" width="142" height="26" rx="6" fill="#dbe7ff" stroke="#2f5fd0" />
+<rect x="92" y="136" width="86" height="26" rx="13" fill="#fff" stroke="#e7a23b" />
+<circle cx="112" cy="149" r="3.5" fill="#e7a23b"/><circle cx="128" cy="149" r="3.5" fill="#e7a23b"/><circle cx="144" cy="149" r="3.5" fill="#e7a23b"/>
+<rect x="92" y="172" width="150" height="26" rx="6" fill="#f3f6fc" stroke="#c9d3ea" stroke-dasharray="4 3"/>
+<text x="167" y="189" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#6b7794" font-weight="400" text-anchor="middle">pushed down</text>
+<text x="200" y="250" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#6b7794" font-weight="400" text-anchor="middle">messages jump when Dot types</text>
+<line x1="340" y1="164" x2="420" y2="164" stroke="#6b7794" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="436" y="50" width="300" height="226" rx="6" fill="#ffffff" stroke="#c9d3ea" />
+<rect x="436" y="50" width="52" height="226" rx="6" fill="#f3f6fc" stroke="#c9d3ea" />
+<rect x="446" y="66" width="32" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="446" y="82" width="22" height="6" rx="3" fill="#c9d3ea"/>
+<rect x="446" y="98" width="32" height="6" rx="3" fill="#c9d3ea"/>
+<circle cx="462" cy="150" r="9" fill="#2f5fd0"/>
+<rect x="474" y="134" width="56" height="24" rx="12" fill="#fff" stroke="#2f5fd0" />
+<circle cx="490" cy="146" r="3.2" fill="#2f5fd0"/><circle cx="503" cy="146" r="3.2" fill="#2f5fd0"/><circle cx="516" cy="146" r="3.2" fill="#2f5fd0"/>
+<rect x="504" y="64" width="150" height="26" rx="6" fill="#f3f6fc" stroke="#c9d3ea" />
+<rect x="582" y="100" width="142" height="26" rx="6" fill="#dbe7ff" stroke="#2f5fd0" />
+<text x="612" y="250" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#6b7794" font-weight="400" text-anchor="middle">chat stays put</text>
+</svg>

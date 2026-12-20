@@ -3,6 +3,7 @@
   if (globalThis[KEY]) return;
   const onDot=()=>location.origin==="https://chatgpt.com"&&/^\/dots\/[^/]+/.test(location.pathname);
   const model=globalThis.dotLensModel;
+  const t=key=>chrome.i18n.getMessage(key);
   if(!model||!onDot())return;
   const icon=body=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>')+'")';
   const ring='<circle cx="9" cy="9" r="7"/>';
@@ -174,7 +175,7 @@
   }
 
   // Activity list: one list grouped by status, or Dot's original.
-  const names={attention:'내 답변 필요',other:'그 밖의 상태',tracking:'진행 중',complete:'완료'};
+  const names={attention:t('groupAttention'),other:t('groupOther'),tracking:t('groupTracking'),complete:t('groupComplete')};
   let grouped=true, bar=null, more=null, count=0, loadFrom=-1, marked=new Map();
   const folded=new Set(['complete']), heads=new Map();
   function button(className,fn){
@@ -253,7 +254,7 @@
     const hold=tails.length>0&&folded.has(groups.at(-1)[0])&&loadFrom<0;
     if(hold){
       for(const el of tails)set(el,{'data-dl-hide':''});
-      if(!more){more=button('dl-more',()=>{loadFrom=count;});label(more.firstChild,'이전 활동 더 불러오기');}
+      if(!more){more=button('dl-more',()=>{loadFrom=count;});label(more.firstChild,t('loadMore'));}
       if(more.parentElement!==host)host.append(more);
       place(more,1e6);
     }else{more?.remove();more=null;}
@@ -267,7 +268,7 @@
     else clearList();
     if(!bar)bar=button('dl-bar',()=>{grouped=!grouped;});
     if(bar.parentElement!==region)region.prepend(bar);
-    label(bar.firstChild,grouped?'Dot 원본 보기':'상태별로 보기');
+    label(bar.firstChild,grouped?t('showOriginal'):t('showGrouped'));
   }
 
   // Reply thread: dock it beside the chat instead of over it.
@@ -309,7 +310,7 @@
     const target=switchTarget(thread,panel),control=compose.firstChild;
     control.disabled=!target.close||target.close.disabled;
     control.toggleAttribute('data-dl-close-only',!target.canReturn);
-    label(control.firstChild,target.canReturn?'여기에 메시지 쓰기':'답장창 닫고 메인에 쓰기');
+    label(control.firstChild,target.canReturn?t('writeHere'):t('closeAndWriteMain'));
     return target;
   }
   function writeMain(closeOnlyAtPress){
@@ -326,11 +327,11 @@
       if(opener&&!thread.querySelector('.reply-chain-host-open'))opener.click();
     });
     const caption=document.createElement('span');
-    caption.textContent='여기에 답장 쓰기';box.firstChild.append(caption);
+    caption.textContent=t('writeReplyHere');box.firstChild.append(caption);
     // The native sheet overlaps the composer. Preserve both heights independently.
     box.style.setProperty('--dl-tail',sheet.clientHeight-transcript.offsetHeight+'px');
     box.style.setProperty('--dl-inset',Math.max(0,panel.offsetHeight-sheet.offsetHeight)+'px');
-    box.firstChild.title='스레드를 다시 열면 새 답글도 표시됩니다';
+    box.firstChild.title=t('reopenHint');
     const copy=sheet.cloneNode(true);
     copy.inert=true;copy.setAttribute('aria-hidden','true');
     for(const el of copy.querySelectorAll('iframe,script,video,audio,object,embed,.composer-wrap,.typing-indicator,.dl-ui'))el.remove();
@@ -339,7 +340,7 @@
     }
     box.prepend(copy);
     const badge=document.createElement('div');
-    badge.className='dl-ui dl-destination';badge.textContent='메인 대화에 작성 중 · 답장과 초안 공유';
+    badge.className='dl-ui dl-destination';badge.textContent=t('writingInMain');
     preview={box,badge,id,step,opener,url:location.href,closing:panel,scroll:transcript.scrollTop};
     // Abandon the snapshot if Dot ignores the close request.
     preview.timer=setTimeout(()=>{if(preview?.closing===panel){dropPreview();schedule();}},1200);
@@ -456,8 +457,8 @@
     if(grip?.parentElement===pane)return grip;
     grip?.remove();grip=document.createElement('div');grip.className='dl-ui dl-grip';
     grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-orientation','vertical');
-    grip.setAttribute('aria-label','메인 대화와 답장창 너비 조절');
-    grip.title='드래그해서 너비 조절, 더블클릭하면 기본 너비';
+    grip.setAttribute('aria-label',t('gripLabel'));
+    grip.title=t('gripHint');
     grip.addEventListener('keydown',e=>{
       if(!fit)return;const options={ArrowLeft:fit.width+24,ArrowRight:fit.width-24,Home:fit.min,End:fit.max};
       if(!(e.key in options))return;e.preventDefault();adjustSplit(options[e.key]);saveRatio();

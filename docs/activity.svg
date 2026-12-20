@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="t d"><title id="t">Activity grouped by status</title><desc id="d">Left: Dot's single Activity list mixes statuses. Right: Dot Lens groups cards under Needs your reply, In progress and Complete, with Complete folded.</desc>
+<rect x=".5" y=".5" width="759" height="299" rx="14" fill="#ffffff" stroke="#c9d3ea"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#6b7794"/></marker>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fde8d0"/><line x1="0" y1="0" x2="0" y2="6" stroke="#e7a23b" stroke-width="1.5"/></pattern></defs>
+<text x="24" y="34" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#6b7794" font-weight="600" text-anchor="start">Dot (default)</text>
+<text x="436" y="34" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#2f5fd0" font-weight="600" text-anchor="start">With Dot Lens</text>
+<rect x="24" y="50" width="300" height="226" rx="6" fill="#f3f6fc" stroke="#c9d3ea" />
+<rect x="36" y="60" width="276" height="38" rx="6" fill="#fff" stroke="#c9d3ea" />
+<circle cx="52" cy="79" r="8" fill="#c9d3ea"/>
+<rect x="68" y="69" width="124" height="6" rx="3" fill="#98a3bd"/>
+<rect x="68" y="82" width="77" height="6" rx="3" fill="#3aa66a"/>
+<rect x="36" y="102" width="276" height="38" rx="6" fill="#fff" stroke="#c9d3ea" />
+<circle cx="52" cy="121" r="8" fill="#c9d3ea"/>
+<rect x="68" y="111" width="124" height="6" rx="3" fill="#98a3bd"/>
+<rect x="68" y="124" width="77" height="6" rx="3" fill="#e7a23b"/>
+<rect x="36" y="144" width="276" height="38" rx="6" fill="#fff" stroke="#c9d3ea" />
+<circle cx="52" cy="163" r="8" fill="#c9d3ea"/>
+<rect x="68" y="153" width="124" height="6" rx="3" fill="#98a3bd"/>
+<rect x="68" y="166" width="77" height="6" rx="3" fill="#3aa66a"/>
+<rect x="36" y="186" width="276" height="38" rx="6" fill="#fff" stroke="#c9d3ea" />
+<circle cx="52" cy="205" r="8" fill="#c9d3ea"/>
+<rect x="68" y="195" width="124" height="6" rx="3" fill="#98a3bd"/>
+<rect x="68" y="208" width="77" height="6" rx="3" fill="#2f5fd0"/>
+<rect x="36" y="228" width="276" height="38" rx="6" fill="#fff" stroke="#c9d3ea" />
+<circle cx="52" cy="247" r="8" fill="#c9d3ea"/>
+<rect x="68" y="237" width="124" height="6" rx="3" fill="#98a3bd"/>
+<rect x="68" y="250" width="77" height="6" rx="3" fill="#e7a23b"/>
+<line x1="340" y1="164" x2="420" y2="164" stroke="#6b7794" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="436" y="50" width="300" height="226" rx="6" fill="#f3f6fc" stroke="#c9d3ea" />
+<circle cx="452" cy="70" r="5" fill="#e7a23b"/>
+<text x="464" y="74" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#1f2a44" font-weight="700" text-anchor="start">Needs your reply</text>
+<text x="716" y="74" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#6b7794" font-weight="600" text-anchor="end">2</text>
+<rect x="448" y="80" width="276" height="38" rx="6" fill="#fff" stroke="#c9d3ea" />
+<circle cx="464" cy="99" r="8" fill="#c9d3ea"/>
+<rect x="480" y="89" width="124" height="6" rx="3" fill="#98a3bd"/>
+<rect x="480" y="102" width="77" height="6" rx="3" fill="#e7a23b"/>
+<circle cx="452" cy="134" r="5" fill="#2f5fd0"/>
+<text x="464" y="138" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#1f2a44" font-weight="700" text-anchor="start">In progress</text>
+<text x="716" y="138" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#6b7794" font-weight="600" text-anchor="end">1</text>
+<rect x="448" y="144" width="276" height="38" rx="6" fill="#fff" stroke="#c9d3ea" />
+<circle cx="464" cy="163" r="8" fill="#c9d3ea"/>
+<rect x="480" y="153" width="124" height="6" rx="3" fill="#98a3bd"/>
+<rect x="480" y="166" width="77" height="6" rx="3" fill="#2f5fd0"/>
+<circle cx="452" cy="196" r="5" fill="#3aa66a"/>
+<text x="464" y="200" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#1f2a44" font-weight="700" text-anchor="start">Complete</text>
+<text x="716" y="200" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#6b7794" font-weight="600" text-anchor="end">▸ 2</text>
+<text x="586" y="262" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11" fill="#6b7794" font-weight="400" text-anchor="middle">Complete is folded · switch back to Dot's list anytime</text>
+</svg>

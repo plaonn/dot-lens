@@ -1,49 +1,71 @@
+<p align="center"><img src="icons/icon-128.png" width="96" alt="Dot Lens icon"></p>
+
 # Dot Lens
 
-ChatGPT Dot의 답장창과 Activity 목록을 더 편하게 볼 수 있는 Chrome 확장 프로그램입니다.
+**English** · [한국어](README.ko.md)
 
-## 주요 기능
+A Chrome extension that makes ChatGPT Dot easier to use on a wide screen: reply threads dock beside the chat, typing is shown in the sidebar, and Activity is grouped by status. Unofficial; not affiliated with or endorsed by OpenAI.
 
-- 화면 폭이 960px 이상이면 Dot의 입력 중 표시를 왼쪽 사이드바의 Dot 이름 옆에 말풍선으로 표시합니다. 이모지와 움직이는 점 세 개가 함께 나타났다가 사라집니다. 사이드바를 접으면 Dot 아이콘 옆에 말풍선이 뜨고, 아이콘도 보이지 않으면 화면 상단에 표시합니다. 입력 표시가 나타나거나 사라질 때 대화가 밀리지 않습니다. 좁은 창에서는 원래 표시를 유지합니다.
-- 메인 대화와 답장창에서 맨 아래를 보고 있으면 새 메시지가 길어져도 끝까지 따라갑니다. 위로 스크롤하면 자동으로 따라가지 않습니다.
-- 답장창을 대화 옆에 배치합니다. 둘 사이의 손잡이를 드래그하거나 방향키로 너비를 조절하고, 더블클릭하면 기본 너비로 돌아갑니다. 조절한 너비는 다음에도 유지됩니다. 공간이 부족하면 원래 배치를 유지합니다.
-- 열린 스레드에 있는 메시지의 답장이나 답글 보기를 다시 눌러도 창을 유지합니다. 상단의 Dot 아이콘으로 요약을 열 때도 유지합니다. 답장창을 열고 닫거나 손잡이를 놓으면 본문이 새 너비로 부드럽게 이동합니다. 기기에서 동작 줄이기를 켜면 애니메이션을 생략합니다.
-- 답장창을 옆에 열고 **여기에 메시지 쓰기**를 누르면 메인 대화로 입력창이 이동합니다. 두 전환 버튼은 입력창 높이가 바뀌어도 하단에 맞춰 표시됩니다. 오른쪽의 **여기에 답장 쓰기**를 누르면 같은 스레드로 돌아갑니다. 새 답글은 돌아온 뒤에 표시됩니다.
-- 같은 스레드를 다시 열 방법을 찾지 못하면 **답장창 닫고 메인에 쓰기**가 표시됩니다. 이때는 미리보기를 남기지 않고 답장창을 닫습니다.
-- Activity를 `내 답변 필요`, `진행 중`, `완료`로 묶어 한 줄 설명과 함께 보여줍니다. 완료 항목은 접혀 있고, 묶음 제목을 누르면 펼치거나 접습니다. `Dot 원본 보기`로 언제든 원래 목록으로 돌아갑니다.
-- 활동 패널을 연 뒤 Dot 화면이 버벅이는 현상을 줄입니다. 원인이 되는 Dot의 CSS 규칙 하나를 적용 대상이 없을 때만 끄고, 대상이 생기거나 옵션을 끄면 되돌립니다.
+## At a glance
 
-**보내기 전에 입력 위치를 확인하세요.** Dot은 메인과 답장에 같은 입력창을 써서 작성 중인 초안도 함께 이동합니다. 원본 메시지가 페이지에서 제거되거나 창이 좁아지면 미리보기를 닫습니다.
+**Reply panel beside the chat.** Dot opens replies as a sheet over the main chat. Dot Lens docks it next to the chat, with a handle to resize it.
 
-묶음 옆 숫자는 Dot이 지금까지 불러온 항목만 셉니다.
+![Dot's reply sheet covers the chat; Dot Lens docks the reply panel beside it](docs/dock-reply.svg)
 
-## 옵션
+**Typing in the sidebar.** The typing indicator becomes a small bubble next to the Dot name, so messages no longer jump.
 
-확장 아이콘을 우클릭하고 **옵션**을 열면 아래 항목을 켜거나 끌 수 있습니다. 모두 기본은 켜짐이며 열려 있는 Dot 탭에 바로 적용됩니다.
+![Typing indicator moves from inside the chat to the sidebar](docs/typing.svg)
 
-- **버벅임 완화**
-- **답장창을 대화 옆에 열기**: 끄면 Dot 원래 방식대로 메인 대화 위에 열립니다.
+**Activity by status.** One list becomes groups: needs your reply, in progress, complete.
 
-확장 아이콘을 클릭하면 현재 탭의 화면 기능(답장창 배치, Activity 묶음)만 꺼지고 버벅임 완화는 유지됩니다.
+![Activity list grouped by status](docs/activity.svg)
 
-## 설치
+## Features
 
-1. 이 저장소를 클론하거나 GitHub의 **Code → Download ZIP**으로 내려받아 압축을 풉니다.
-2. Chrome에서 `chrome://extensions`를 열고 **개발자 모드**를 켭니다.
-3. **압축해제된 확장 프로그램을 로드합니다**를 선택하고 이 저장소 폴더를 엽니다.
-4. 로그인된 Dot 대화 페이지를 열거나 새로고침합니다. Dot Lens가 자동으로 적용됩니다. 확장 아이콘을 클릭하면 현재 탭의 화면 기능을 끄거나 다시 켤 수 있습니다.
+- On windows 960px wide or more, Dot's typing indicator is shown as a bubble next to the Dot name in the left sidebar: the emoji and three animated dots appear together and fade out. With the sidebar collapsed the bubble appears next to the Dot icon, or at the top of the screen if the icon is hidden. The chat no longer shifts when the indicator appears or disappears. On narrow windows Dot's original indicator stays.
+- In the main chat and the reply panel, if you are at the bottom, the view follows new messages as they grow. Scroll up and it stops following.
+- The reply panel is docked beside the chat. Drag the handle between them or use the arrow keys to resize; double-click to reset to the default width. Your width is remembered. If there is not enough room, Dot's original layout is kept.
+- Clicking reply or "show replies" on a message in the open thread keeps the panel open, and so does opening the summary from the Dot icon in the header. Opening, closing and resizing animate smoothly; the animation is skipped if your device is set to reduce motion.
+- With the reply panel open, **Write a message here** moves the input to the main chat. The two switch buttons stay at the bottom when the input grows. **Write a reply here** on the right takes you back to the same thread. New replies appear after you return.
+- If Dot Lens cannot find a way to reopen the same thread, the button reads **Close reply panel and write in main chat** and simply closes the panel without leaving a preview.
+- Activity is grouped into **Needs your reply**, **In progress** and **Complete**, each card with a one-line description. Complete is folded; click a group title to expand or fold it. **Show Dot's original list** switches back at any time.
+- Reduces the stutter Dot shows after the Activity panel is opened. It turns off one Dot CSS rule only while nothing depends on it, and restores it when something does or when you turn the option off.
 
-확장 파일을 수정하거나 업데이트한 뒤에는 `chrome://extensions`에서 Dot Lens를 새로고침하고 Dot 탭도 새로고침합니다.
+**Check where you are typing before you send.** Dot uses one input for both the main chat and the reply, so a draft moves with it. The preview closes if the original message is removed from the page or the window gets too narrow.
 
-## 개인정보와 권한
+Counts next to a group only include the items Dot has loaded so far.
 
-확장은 `chatgpt.com/dots/*` 페이지에서 실행되며 `activeTab`, `scripting`, `storage` 권한을 사용합니다. `storage`에는 옵션 값과 답장창 너비 비율만 저장합니다. 쿠키에 접근하거나 대화 기록을 저장하지 않으며 별도 서버로 데이터를 전송하지 않습니다.
+The interface is available in English and Korean and follows the browser language.
 
-## 검증 및 제한
+## Options
 
-2026년 12월 기준 실제 Dot 화면(한국어, Chromium 155)에 확장 코드를 넣어 Activity 묶음, 답장창 배치, 버벅임 완화를 확인했습니다. 옵션 전환은 시험용 Chrome에 확장을 설치해 확인했습니다. 0.8.0의 입력 중 표시와 메인 입력창 전환은 한국어 Dot 페이지에 코드를 주입해 확인했습니다. 실제 메시지 전송 이후 동작과 영어 화면은 확인하지 않았습니다. Dot 화면 구조나 CSS가 변경되면 기능이 작동하지 않을 수 있습니다.
+Right-click the extension icon and choose **Options**. Everything is on by default and applies to open Dot tabs immediately.
 
-단위 테스트는 Node.js로 실행합니다.
+- **Reduce stutter**
+- **Open replies beside the chat**: when off, replies open over the main chat as in Dot.
+
+Clicking the extension icon turns off only the on-page features (reply panel layout, Activity grouping) in the current tab. Stutter reduction stays on.
+
+## Install
+
+1. Clone this repository, or download it with **Code → Download ZIP** and unzip it.
+2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
+3. Choose **Load unpacked** and select this repository's folder.
+4. Open or reload a signed-in Dot conversation. Dot Lens applies automatically. Click the extension icon to turn the on-page features off or on again in the current tab.
+
+After editing or updating the extension files, reload Dot Lens on `chrome://extensions` and reload the Dot tab.
+
+## Privacy and permissions
+
+The extension runs only on `chatgpt.com/dots/*` and uses the `activeTab`, `scripting` and `storage` permissions. `storage` holds only your option values and the reply panel width ratio. It does not read cookies, store conversation history, or send any data to a server. See [PRIVACY.md](PRIVACY.md).
+
+## Verification and limits
+
+As of December 2026, the extension code was injected into the real Dot page (Korean UI, Chromium 155) to check Activity grouping, reply panel layout and stutter reduction. Option toggles were checked by installing the extension in a test Chrome. The typing indicator and main-chat input switch (0.8.0) were checked by injecting code into the Korean Dot page. Behavior after actually sending a message, and the English Dot UI, were not checked.
+
+The English/Korean interface strings added in 1.0.2 were checked only for syntax and message keys; they were not re-checked on a live Dot page. If Dot changes its page structure or CSS, features may stop working.
+
+Unit tests run with Node.js:
 
 ```sh
 node --test model.test.cjs
