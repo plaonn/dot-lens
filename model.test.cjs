@@ -47,3 +47,9 @@ test('reflow starts at the old edges for centered and fluid lists',()=>{
  assert.equal(reflow(old,old),null);
  assert.equal(reflow(old,{left:100,width:0}),null);
 });
+test('typing status mirrors distinct emoji only and clears when idle',()=>{
+ const {typingLabel}=globalThis.dotLensModel;
+ assert.equal(typingLabel([]),'');
+ assert.equal(typingLabel(['working']),'…');
+ assert.equal(typingLabel(['👩🏽‍💻…','👩🏽‍💻','🤔']),'👩🏽‍💻🤔…');
+});

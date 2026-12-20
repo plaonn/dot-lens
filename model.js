@@ -34,5 +34,15 @@
     const m=/^\.[\w-]+:not\(:hover, :focus-within\) \.([\w-]+):has\(> \.[\w-]+\) > :first-child$/.exec(selector||'');
     return m&&/^grid-column-end:\s*-1;?$/.test((declarations||'').trim())?m[1]:null;
   }
-  globalThis.dotLensModel={stateOf,groups,dock,reflow,isDay,isActivityLabel,costlyRule};
+  // Only mirror emoji, never status prose. Main and reply may report the same work.
+  function typingLabel(statuses){
+    if(!statuses.length)return '';
+    const icons=new Set();
+    for(const status of statuses){
+      const icon=status.match(/\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*/u);
+      if(icon)icons.add(icon[0]);
+    }
+    return [...icons].slice(0,2).join('')+'…';
+  }
+  globalThis.dotLensModel={typingLabel,stateOf,groups,dock,reflow,isDay,isActivityLabel,costlyRule};
 })();

@@ -35,13 +35,21 @@
     '.dl-group button[aria-expanded=true]::after{transform:translateY(-1px) rotate(45deg)}',
     '.dl-more{margin:12px 0 4px} .dl-more button{font-size:12px;opacity:.65} .dl-more button:hover{opacity:1;text-decoration:underline}',
     'main.thread-pane[data-dl-shrink]{--orbit-messages-content-x:0!important;align-self:stretch!important;justify-self:start!important;height:100%!important;min-height:0!important;width:calc(100% - var(--dl-shrink))!important;max-width:calc(100% - var(--dl-shrink))!important;overflow:visible!important}',
-    'main.thread-pane[data-dl-shrink] .conversation-footer{--orbit-messages-content-x:0!important}',
+    'main.thread-pane[data-dl-shrink] .conversation-footer{--orbit-messages-content-x:0!important;min-height:64px} main.thread-pane[data-dl-shrink] .reply-chain-host-open{min-height:64px}',
+    // Preserve the original live region but remove its footprint, including Dot's negative margin.
+    '@media(min-width:960px){main.thread-pane .message-list>.typing-indicator{height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:clip!important;transition:none!important}}',
+    '.dl-typing{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:15px;line-height:24px;white-space:nowrap;z-index:1}',
+    'body>.dl-typing{position:fixed;top:26px;right:50%;z-index:45;background:Canvas;color:CanvasText;border-radius:14px;padding:0 9px}',
     '.dl-compose{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;z-index:41}',
-    '.dl-compose button,.dl-preview>button{border-radius:22px;background:#503aa7;color:white;padding:10px 18px;font-size:14px;pointer-events:auto}',
-    '.dl-compose button:hover,.dl-preview>button:hover{background:#39297b}',
-    '.dl-preview{position:fixed;z-index:42;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden}',
-    '.dl-preview .reply-chain-sheet{flex:1;min-height:0;width:100%!important;max-width:none!important;transform:none!important;animation:none!important;pointer-events:none!important}',
-    '.dl-preview>button{position:static;width:100%;flex:none}',
+    '.dl-preview{position:fixed;z-index:42;pointer-events:auto;display:flex;flex-direction:column;align-items:center;overflow:hidden}',
+    '.dl-preview .reply-chain-sheet{flex:none;height:calc(100% - var(--dl-inset))!important;margin-bottom:var(--dl-inset)!important;opacity:1!important;min-height:0;width:100%!important;max-width:none!important;transform:none!important;animation:none!important;pointer-events:none!important}',
+    '.dl-preview .reply-chain-transcript{height:calc(100% - var(--dl-tail))!important;flex:none!important}',
+    '.dl-preview>button{position:static;flex:none;margin-top:calc(-1 * var(--dl-reserve));height:var(--dl-reserve)}',
+    '.dl-compose button,.dl-preview>button{width:min(100%,808px);padding:0;background:transparent;color:white;font-size:14px;pointer-events:auto;display:grid;place-items:center}',
+    '.dl-compose button{height:100%}',
+    '.dl-compose button span,.dl-preview>button span{background:#503aa7;border-radius:24px;display:grid;place-items:center;width:calc(100% - 24px);height:calc(100% - 14px);max-height:56px;pointer-events:none;grid-template-columns:1fr;justify-self:stretch;margin-inline:12px}',
+    '.dl-compose button:hover span,.dl-preview>button:hover span{background:#39297b}',
+    '@media(prefers-reduced-motion:no-preference){.dl-compose button span,.dl-preview>button span{animation:dl-open .18s ease-out}@keyframes dl-open{from{clip-path:inset(0 12% round 24px)}to{clip-path:inset(0 round 24px)}}}',
     '.dl-preview>button::after{content:"";position:absolute;inset:0}',
     '.dl-destination{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#503aa7;color:white;border-radius:12px;font-size:12px;padding:3px 10px;white-space:nowrap;pointer-events:none}',
     '.dl-compose button:disabled{opacity:.6;cursor:default}',
@@ -58,6 +66,22 @@
   const local=el=>el?.closest?.('.dl-ui');
   const isVisible=x=>x.getClientRects().length>0;
   const textOf=x=>x.textContent.trim();
+
+  const typing=document.createElement('span');
+  typing.className='dl-ui dl-typing';typing.setAttribute('aria-hidden','true');
+  const sidebar='button[data-sidebar-destination][aria-current="page"]';
+  const typingRow='.message-list > .typing-indicator';
+  function showTyping(){
+    if(innerWidth<960){typing.remove();return;}
+    const active=[...document.querySelectorAll('main.thread-pane '+typingRow+'[data-visible="true"]')]
+      .filter(el=>!local(el)&&el.dataset.replacing!=='true'&&isVisible(el));
+    const text=model.typingLabel(active.map(el=>el.querySelector('.working-indicator-icon')?.textContent||el.textContent));
+    if(!text){typing.remove();return;}
+    const row=[...document.querySelectorAll(sidebar)].find(el=>el.offsetWidth>=180&&el.getBoundingClientRect().right>100);
+    const parent=row||document.body;
+    label(typing,text);
+    if(typing.parentElement!==parent)parent.append(typing);
+  }
 
   // Activity list: one list grouped by status, or Dot's original.
   const names={attention:'내 답변 필요',other:'그 밖의 상태',tracking:'진행 중',complete:'완료'};
@@ -188,31 +212,49 @@
     const id=rootId(panel),close=panel.querySelector(closeButton),sheet=panel.querySelector('.reply-chain-sheet');
     const step=panel.hasAttribute('data-activity-topic-chat')?document.querySelector(stepSelector):null;
     const opener=source(thread,id,step);
-    if(!close||!sheet||!opener||!sheet.querySelector('.reply-chain-transcript'))return;
+    const transcript=sheet?.querySelector('.reply-chain-transcript');
+    if(!close||!opener||!transcript)return;
     const box=button('dl-preview',()=>{
       if(preview?.box!==box||preview.url!==location.href)return;
       const opener=source(thread,id,step);
       if(opener&&!thread.querySelector('.reply-chain-host-open'))opener.click();
     });
-    label(box.firstChild,'여기에 답장 쓰기');
+    const caption=document.createElement('span');
+    caption.textContent='여기에 답장 쓰기';box.firstChild.append(caption);
+    // The native sheet overlaps the composer. Preserve both heights independently.
+    const reserve=panel.querySelector('.reply-chain-composer')?.offsetHeight||64;
+    box.style.setProperty('--dl-tail',sheet.clientHeight-transcript.offsetHeight+'px');
+    box.style.setProperty('--dl-reserve',reserve+'px');
+    box.style.setProperty('--dl-inset',Math.max(0,panel.offsetHeight-sheet.offsetHeight)+'px');
     box.firstChild.title='스레드를 다시 열면 새 답글도 표시됩니다';
     const copy=sheet.cloneNode(true);
     copy.inert=true;copy.setAttribute('aria-hidden','true');
-    for(const el of copy.querySelectorAll('iframe,script,video,audio,object,embed,.composer-wrap,.dl-ui'))el.remove();
+    for(const el of copy.querySelectorAll('iframe,script,video,audio,object,embed,.composer-wrap,.typing-indicator,.dl-ui'))el.remove();
     for(const el of [copy,...copy.querySelectorAll('[id],[data-message-id],[data-action],[autofocus]')]){
       for(const key of ['id','data-message-id','data-action','autofocus'])el.removeAttribute(key);
     }
     box.prepend(copy);
     const badge=document.createElement('div');
     badge.className='dl-ui dl-destination';badge.textContent='메인 대화에 작성 중 · 답장과 초안 공유';
-    preview={box,badge,id,step,opener,url:location.href,closing:panel,scroll:sheet.querySelector('.reply-chain-transcript').scrollTop};
+    preview={box,badge,id,step,opener,url:location.href,closing:panel,scroll:transcript.scrollTop};
     // Abandon the snapshot if Dot ignores the close request.
     preview.timer=setTimeout(()=>{if(preview?.closing===panel){dropPreview();schedule();}},1200);
     close.click();
   }
+  // Measure the new width once, then animate only the visual change.
+  let switchMotion=null;
+  function easeWidth(el,oldWidth){
+    if(!el||!oldWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const width=el.offsetWidth;
+    if(!width||Math.abs(width-oldWidth)<1)return;
+    switchMotion?.cancel();
+    switchMotion=el.animate([{scale:oldWidth/width+' 1'},{scale:'1 1'}],{duration:180,easing:'ease-out'});
+  }
   function showPreview(thread,target){
     const {box,badge,scroll}=preview;
+    const oldWidth=box.isConnected&&box.offsetWidth;
     Object.assign(box.style,{left:target.x+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px'});
+    easeWidth(box,oldWidth);
     if(!box.isConnected){
       thread.append(box);
       thread.querySelector('.conversation-footer .composer-wrap .ProseMirror')?.focus({preventScroll:true});
@@ -242,7 +284,7 @@
     priorReply=null;fit=null;grip?.remove();grip=null;dragPointer=null;compose?.remove();compose=null;
   }
   function clearDock() {
-    dropPreview();releasePanel();motion?.cancel();motion=null;
+    dropPreview();releasePanel();motion?.cancel();motion=null;switchMotion?.cancel();switchMotion=null;
     priorThread?.removeAttribute('data-dl-shrink');priorThread?.style.removeProperty('--dl-shrink');
     priorThread=null;
   }
@@ -253,6 +295,7 @@
     // Dot dismisses the thread on an outside press, before the button's click.
     if(compose&&e.composedPath().includes(compose.firstChild)){
       e.stopImmediatePropagation();
+      if(e.type==='pointerdown'||e.type==='mousedown')e.preventDefault();
       if(e.type==='click'&&e.button===0&&!compose.firstChild.disabled){writeMain();schedule();}
       return;
     }
@@ -298,22 +341,26 @@
         preview.closing=null;
         releasePanel();
         shrink(thread,target);showPreview(thread,target);return;
-      }else if(reply!==preview.closing||rootId(reply)!==preview.id)dropPreview();
+      // Dot can empty the transcript before it removes the open class.
+      }else if(reply!==preview.closing||(rootId(reply)&&rootId(reply)!==preview.id))dropPreview();
     }
     if(!reply){clearDock();return;}
     if(priorReply&&reply!==priorReply)clearDock();
     priorThread=thread;priorReply=reply;
     // Rewrap only on release. Keep the launch button inside the host for click-away handling.
     if(dragPointer===null){
+      const oldWidth=compose?.firstChild.offsetWidth;
       shrink(thread,target);
       if(!compose){
         compose=button('dl-compose',writeMain);
+        compose.firstChild.append(document.createElement('span'));
       }
       if(compose.parentElement!==host)host.append(compose);
+      easeWidth(compose.firstChild,oldWidth);
       const step=reply.hasAttribute('data-activity-topic-chat')?document.querySelector(stepSelector):null;
       const available=reply.querySelector(closeButton)&&source(thread,rootId(reply),step);
       compose.firstChild.disabled=!available;
-      label(compose.firstChild,available?'여기에 메시지 쓰기':'원본 메시지를 찾을 수 없음');
+      label(compose.firstChild.firstChild,available?'여기에 메시지 쓰기':'원본 메시지를 찾을 수 없음');
     }
     const h=host.getBoundingClientRect();
     const vars={'--dl-x':target.x-h.x,'--dl-y':target.top-h.y,'--dl-w':target.width,'--dl-h':target.height};
@@ -325,24 +372,26 @@
     handle.setAttribute('aria-valuenow',String(target.width));
   }
 
-  const tick=()=>{frame=0;if(!onDot()){globalThis[KEY]?.stop();return;}replyDock();if(dragPointer!==null)return;activity();watchSizes();};
+  const tick=()=>{frame=0;if(!onDot()){globalThis[KEY]?.stop();return;}replyDock();if(dragPointer!==null)return;showTyping();activity();watchSizes();};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(tick);};
   // Panels can resize or be hidden without a relevant DOM change.
   const sizes=new ResizeObserver(schedule); let watched=new Set();
   function watchSizes(){
-    const next=new Set([document.querySelector('main.thread-pane')?.parentElement,...listRegions()].filter(Boolean));
+    const next=new Set([document.querySelector('main.thread-pane')?.parentElement,...listRegions(),...document.querySelectorAll(sidebar)].filter(Boolean));
     for(const el of watched)if(!next.has(el))sizes.unobserve(el);
     for(const el of next)if(!watched.has(el))sizes.observe(el);
     watched=next;
   }
   // Chat messages stream outside these panels, so most page changes need no work at all.
-  const PARTS='[role=region],main.thread-pane,.reply-chain-host-open,.reply-chain-panel', OPEN='reply-chain-host-open';
+  const PARTS='[role=region],main.thread-pane,.reply-chain-host-open,.reply-chain-panel,.typing-indicator,[data-sidebar-destination]', OPEN='reply-chain-host-open';
   const holdsPart=n=>n.nodeType===1&&(n.matches(PARTS)||n.querySelector(PARTS)!==null);
   const own=n=>n.nodeType===1&&n.classList.contains('dl-ui');
   function relevant(r){
     const t=r.target.nodeType===1?r.target:r.target.parentElement;
     if(!t||local(t))return false;
-    if(r.attributeName==='aria-current')return t.hasAttribute('data-activity-chat-trigger');
+    if(r.attributeName==='aria-current')return t.matches('[data-activity-chat-trigger],[data-sidebar-destination]');
+    if(r.attributeName==='data-visible'||r.attributeName==='data-replacing')return t.matches('.typing-indicator');
+    if(r.type!=='attributes'&&t.closest('.typing-indicator'))return true;
     if(r.attributeName==='class'&&t===priorReply&&r.oldValue!==t.className)return true;
     if(preview&&(preview.url!==location.href||!preview.opener.isConnected||
       r.attributeName==='data-message-id'&&t.contains(preview.opener)))return true;
@@ -353,10 +402,10 @@
     return t.closest('[role=region]')!==null||nodes.some(holdsPart);
   }
   const changes=new MutationObserver(records=>{if(!frame&&records.some(relevant))schedule();});
-  changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-message-id','aria-current']});
+  changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-message-id','aria-current','data-visible','data-replacing']});
   window.navigation?.addEventListener('currententrychange',schedule);
   window.addEventListener('resize',schedule);
-  globalThis[KEY]={stop(){chrome.storage.onChanged.removeListener(onSettings);changes.disconnect();sizes.disconnect();window.navigation?.removeEventListener('currententrychange',schedule);window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);freeActivity();clearDock();css.remove();delete globalThis[KEY];}};
+  globalThis[KEY]={stop(){chrome.storage.onChanged.removeListener(onSettings);changes.disconnect();sizes.disconnect();window.navigation?.removeEventListener('currententrychange',schedule);window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);typing.remove();freeActivity();clearDock();css.remove();delete globalThis[KEY];}};
   chrome.storage.onChanged.addListener(onSettings);
   chrome.storage.local.get({dockReply:true,replyRatio:RATIO}).then(v=>{
     dockOn=v.dockReply!==false;if(v.replyRatio>0&&v.replyRatio<1)ratio=v.replyRatio;schedule();
