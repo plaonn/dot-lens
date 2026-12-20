@@ -53,3 +53,15 @@ test('typing status mirrors distinct emoji only and clears when idle',()=>{
  assert.equal(typingLabel(['working']),'…');
  assert.equal(typingLabel(['👩🏽‍💻…','👩🏽‍💻','🤔']),'👩🏽‍💻🤔…');
 });
+test('follow appended and streaming messages only from the bottom',()=>{
+ const {followTail}=globalThis.dotLensModel;
+ const before={top:499.5,end:500,id:'a',height:30};
+ const after={top:500,end:620,id:'b',height:120};
+ assert.ok(followTail(before,after));
+ assert.ok(followTail(before,{...after,id:'a'}));
+ assert.ok(!followTail({...before,top:420},after));
+ assert.ok(!followTail(before,{...after,top:420}));
+ assert.ok(followTail(before,{...after,id:'a',height:30})); // animated gap only
+ assert.ok(!followTail(before,{top:495,end:500}));
+ assert.ok(!followTail(before,{...after,top:620}));
+});

@@ -38,8 +38,12 @@
     'main.thread-pane[data-dl-shrink] .conversation-footer{--orbit-messages-content-x:0!important;min-height:64px} main.thread-pane[data-dl-shrink] .reply-chain-host-open{min-height:64px}',
     // Preserve the original live region but remove its footprint, including Dot's negative margin.
     '@media(min-width:960px){main.thread-pane .message-list>.typing-indicator{height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:clip!important;transition:none!important}}',
-    '.dl-typing{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:15px;line-height:24px;white-space:nowrap;z-index:1}',
-    'body>.dl-typing{position:fixed;top:26px;right:50%;z-index:45;background:Canvas;color:CanvasText;border-radius:14px;padding:0 9px}',
+    // Share the row with the label and leave the trailing badge slot free.
+    '.dl-typing{display:inline-flex;flex:none;align-items:center;gap:3px;pointer-events:none;font-size:15px;line-height:20px;white-space:nowrap}',
+    'body>.dl-typing{position:fixed;top:26px;left:50%;transform:translate(-50%,-50%);z-index:45;background:Canvas;color:CanvasText;border-radius:14px;padding:2px 9px}',
+    '.dl-typing>i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor}',
+    '@media(prefers-reduced-motion:no-preference){.dl-typing>i{animation:dl-pulse 1.2s ease-in-out infinite}.dl-typing>i:nth-of-type(2){animation-delay:.15s}.dl-typing>i:nth-of-type(3){animation-delay:.3s}}',
+    '@keyframes dl-pulse{0%,60%,100%{opacity:.4;transform:none}30%{opacity:1;transform:translateY(-3px)}}',
     '.dl-compose{position:absolute;inset:auto 0 12px;display:flex;justify-content:center;pointer-events:none;z-index:41}',
     '.dl-preview{position:fixed;z-index:42;pointer-events:auto;display:flex;flex-direction:column;align-items:center;overflow:hidden}',
     '.dl-preview .reply-chain-sheet{flex:none;height:calc(100% - var(--dl-inset))!important;margin-bottom:var(--dl-inset)!important;opacity:1!important;min-height:0;width:100%!important;max-width:none!important;transform:none!important;animation:none!important;pointer-events:none!important}',
@@ -69,6 +73,8 @@
 
   const typing=document.createElement('span');
   typing.className='dl-ui dl-typing';typing.setAttribute('aria-hidden','true');
+  const typingIcon=document.createElement('span');
+  typing.append(typingIcon,document.createElement('i'),document.createElement('i'),document.createElement('i'));
   const sidebar='button[data-sidebar-destination][aria-current="page"]';
   const typingRow='.message-list > .typing-indicator';
   function showTyping(){
@@ -78,9 +84,46 @@
     const text=model.typingLabel(active.map(el=>el.querySelector('.working-indicator-icon')?.textContent||el.textContent));
     if(!text){typing.remove();return;}
     const row=[...document.querySelectorAll(sidebar)].find(el=>el.offsetWidth>=180&&el.getBoundingClientRect().right>100);
-    const parent=row||document.body;
-    label(typing,text);
+    const parent=row?.querySelector(':scope > .flex.flex-1')||row||document.body;
+    label(typingIcon,text.slice(0,-1)); // The three dots render the ellipsis.
+
     if(typing.parentElement!==parent)parent.append(typing);
+  }
+
+  // Keep independent scroll history for the main chat and the live reply.
+  // Resizing the list catches both appended rows and later growth while streaming.
+  const tails=new Map();
+  function trackTail(list){
+    const scroller=list.parentElement;
+    let before=null;
+    function sample(fromScroll=false){
+      let row=list.lastElementChild;
+      while(row&&!row.matches('.message-row[data-message-id]'))row=row.previousElementSibling;
+      if(!row){before=null;return;}
+      const next={row,url:location.href,
+        top:scroller.scrollTop,end:scroller.scrollHeight-scroller.clientHeight};
+      if(before&&before.url===next.url&&before.row.parentElement===list&&
+         dragPointer===null&&model.followTail(before,next)){
+        // Scroll events run before Dot's resize handlers. Wait for the final
+        // layout in this frame so their scroll restoration cannot undo ours.
+        if(fromScroll)return;
+        scroller.scrollTop=next.end;
+        next.top=scroller.scrollTop;
+      }
+      before=next;
+    }
+    const observer=new ResizeObserver(()=>sample());
+    const onScroll=()=>sample(true);
+    observer.observe(list);observer.observe(scroller);
+    scroller.addEventListener('scroll',onScroll,{passive:true});
+    sample();
+    return ()=>{observer.disconnect();scroller.removeEventListener('scroll',onScroll);};
+  }
+  function watchTails(){
+    const lists=[...document.querySelectorAll('main.thread-pane .messages-scroll > .message-list')]
+      .filter(list=>!local(list));
+    for(const [list,stop] of tails)if(!lists.includes(list)){stop();tails.delete(list);}
+    for(const list of lists)if(!tails.has(list))tails.set(list,trackTail(list));
   }
 
   // Activity list: one list grouped by status, or Dot's original.
@@ -385,7 +428,7 @@
     handle.setAttribute('aria-valuenow',String(target.width));
   }
 
-  const tick=()=>{frame=0;if(!onDot()){globalThis[KEY]?.stop();return;}replyDock();if(dragPointer!==null)return;showTyping();activity();watchSizes();};
+  const tick=()=>{frame=0;if(!onDot()){globalThis[KEY]?.stop();return;}replyDock();if(dragPointer!==null)return;showTyping();activity();watchSizes();watchTails();};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(tick);};
   // Panels can resize or be hidden without a relevant DOM change.
   const sizes=new ResizeObserver(schedule); let watched=new Set();
@@ -396,13 +439,14 @@
     watched=next;
   }
   // Chat messages stream outside these panels, so most page changes need no work at all.
-  const PARTS='[role=region],main.thread-pane,.reply-chain-host-open,.reply-chain-panel,.typing-indicator,[data-sidebar-destination]', OPEN='reply-chain-host-open';
+  const PARTS='[role=region],main.thread-pane,.message-list,.reply-chain-host-open,.reply-chain-panel,.typing-indicator,[data-sidebar-destination]', OPEN='reply-chain-host-open';
   const holdsPart=n=>n.nodeType===1&&(n.matches(PARTS)||n.querySelector(PARTS)!==null);
   const own=n=>n.nodeType===1&&n.classList.contains('dl-ui');
   const switchParts=[openButton,closeButton,'.reply-chain-transcript','.message-row[data-message-id]',stepSelector].join(',');
   function relevant(r){
     const t=r.target.nodeType===1?r.target:r.target.parentElement;
     if(!t||local(t))return false;
+    if(r.type==='childList'&&t.closest(sidebar)&&!typing.isConnected)return true;
     if(r.attributeName==='disabled'||r.attributeName==='aria-label')return !!compose&&t.matches('button')&&priorReply.contains(t);
     if(r.attributeName==='data-activity-topic-chat')return t===priorReply;
     if(r.attributeName==='aria-current')return t.matches('[data-activity-chat-trigger],[data-sidebar-destination]');
@@ -425,7 +469,7 @@
   changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-message-id','aria-current','data-visible','data-replacing','disabled','aria-label','data-activity-topic-chat']});
   window.navigation?.addEventListener('currententrychange',schedule);
   window.addEventListener('resize',schedule);
-  globalThis[KEY]={stop(){chrome.storage.onChanged.removeListener(onSettings);changes.disconnect();sizes.disconnect();window.navigation?.removeEventListener('currententrychange',schedule);window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);typing.remove();freeActivity();clearDock();css.remove();delete globalThis[KEY];}};
+  globalThis[KEY]={stop(){chrome.storage.onChanged.removeListener(onSettings);changes.disconnect();sizes.disconnect();window.navigation?.removeEventListener('currententrychange',schedule);window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);for(const stop of tails.values())stop();tails.clear();typing.remove();freeActivity();clearDock();css.remove();delete globalThis[KEY];}};
   chrome.storage.onChanged.addListener(onSettings);
   chrome.storage.local.get({dockReply:true,replyRatio:RATIO}).then(v=>{
     dockOn=v.dockReply!==false;if(v.replyRatio>0&&v.replyRatio<1)ratio=v.replyRatio;schedule();

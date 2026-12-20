@@ -44,5 +44,11 @@
     }
     return [...icons].slice(0,2).join('')+'…';
   }
-  globalThis.dotLensModel={typingLabel,stateOf,groups,dock,reflow,isDay,isActivityLabel,costlyRule};
+  // Scroll positions can be fractional even though scrollHeight is rounded.
+  function followTail(before,after){
+    // Dot animates the list gap after the row itself has finished growing.
+    return before.end-before.top<=2 && after.top>=before.top-2 &&
+      after.end>before.end && after.end-after.top>2;
+  }
+  globalThis.dotLensModel={followTail,typingLabel,stateOf,groups,dock,reflow,isDay,isActivityLabel,costlyRule};
 })();
