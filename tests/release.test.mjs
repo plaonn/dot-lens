@@ -268,19 +268,7 @@ describe("check-notes", () => {
     ["missing file", null, /Missing release-notes\/v9\.9\.9\.md/],
     ["empty file", "", /is empty/],
     ["whitespace only", " \n\t\n ", /is empty/],
-    ["compare link only", COMPARE_ONLY + "\n", /no human-readable description/],
-    [
-      "headings and links only",
-      "## What's Changed\n\nhttps://github.com/plaonn/dot-lens/pull/1\n[v9.9.9](https://x.invalid)\n" + COMPARE_ONLY,
-      /no human-readable/,
-    ],
-    [
-      "descriptively labeled link only",
-      "[A very descriptive label on a release comparison link](https://example.invalid/compare)",
-      /no human-readable/,
-    ],
-    ["TODO placeholder", "## What's new\n\n- TODO describe the user-facing change\n", /TODO/],
-    ["TBD placeholder", "## What's new\n\n- TBD finalize notes before publishing\n", /TBD/],
+    ["compare link placeholder only", COMPARE_ONLY + "\n", /compare link placeholder/],
   ]) {
     test(`${name}: fails closed`, () => {
       const ws = makeWorkspace({ notes, buildZip: false });
@@ -293,10 +281,15 @@ describe("check-notes", () => {
   }
 
   for (const [label, notes] of [
+    ["short English note", "Fixed layout.\n"],
+    ["short Korean note", "버그 수정\n"],
+    ["short bullet with link", "- Fixed [issue #12](https://github.com/plaonn/dot-lens/issues/12)\n"],
+    ["note mentioning TODO literally", "Fixed TODO badge spacing.\n"],
+    ["note mentioning TBD literally", "Clarified TBD status label.\n"],
     ["English notes", NOTES],
     ["Korean notes", KOREAN_NOTES],
   ]) {
-    test(`accepts meaningful ${label}`, () => {
+    test(`accepts valid ${label}`, () => {
       const ws = makeWorkspace({ notes, buildZip: false });
       const r = runScript(ws, ["check-notes", TAG]);
       assert.equal(r.code, 0, r.out);
@@ -407,11 +400,25 @@ describe("dry-run (local mode, no gh / no external publish)", () => {
     assert.deepEqual(r.st.calls, []);
   });
 
+  test("succeeds with a short valid note and no gh binary on PATH", () => {
+    const ws = makeWorkspace({ notes: "Fixed layout.\n", buildZip: false });
+    const r = runScript(ws, ["dry-run", TAG], { stripGh: true });
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /Dry-run OK: v9\.9\.9 \(9\.9\.9\)/);
+  });
+
   test("fails closed when release notes are missing", () => {
     const ws = makeWorkspace({ notes: null, buildZip: false });
     const r = runScript(ws, ["dry-run", TAG], { stripGh: true });
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /Missing release-notes\/v9\.9\.9\.md/);
+  });
+
+  test("fails closed when release notes are whitespace only", () => {
+    const ws = makeWorkspace({ notes: "  \n\t\n", buildZip: false });
+    const r = runScript(ws, ["dry-run", TAG], { stripGh: true });
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /is empty/);
   });
 
   test("fails closed when version mismatches tag", () => {
@@ -652,7 +659,7 @@ describe("publish & verify (idempotent, conflict-safe against fake gh)", () => {
     for (const [label, rel, why] of [
       ["missing release", null, /does not exist/],
       ["empty body", published("", [goodAsset]), /is empty/],
-      ["compare-only body", published(COMPARE_ONLY, [goodAsset]), /no human-readable/],
+      ["compare-only body", published(COMPARE_ONLY, [goodAsset]), /compare link placeholder/],
       ["mismatched body", published("## Different\n\nSome completely different release note text here.", [goodAsset]), /does not match/],
       ["missing asset", published(NOTES, []), /has no .*\.zip asset/],
       ["bad asset state", published(NOTES, [{ ...goodAsset, state: "starter" }]), /state "starter"/],

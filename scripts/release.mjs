@@ -46,7 +46,6 @@ export const STATIC_ALLOWLIST = [
   "icons/icon-128.png",
 ];
 
-const MIN_LETTERS = 20;
 const FIXED_MTIME = new Date("2020-01-01T00:00:00.000Z");
 const FIELDS = "tagName,isDraft,isPrerelease,body,url,assets";
 
@@ -285,24 +284,9 @@ export function checkSyntax(root = ".") {
   return { checkedJs: checked, allowlist: files };
 }
 
-// Prose left after dropping headings, comments, URLs and the auto-generated
-// "Full Changelog" compare line. A link-only or heading-only body has none.
-export function proseOf(md) {
-  return md
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l && !/^#{1,6}\s/.test(l) && !/full changelog/i.test(l))
-    .map((l) => l.replace(/!?\[[^\]]*\]\([^)]*\)/g, " ").replace(/<?https?:\/\/\S+>?/g, " "))
-    .join(" ");
-}
-
 export function notesProblem(md) {
   if (!md || !md.trim()) return "is empty";
-  if (/\b(TODO|TBD)\b/.test(md)) return "still contains TODO/TBD";
-  if ((proseOf(md).match(/\p{L}/gu) || []).length < MIN_LETTERS) {
-    return "has no human-readable description (only headings, links or a compare line)";
-  }
+  if (isPlaceholderBody(md)) return "contains only a compare link placeholder";
   return null;
 }
 

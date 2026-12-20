@@ -5,7 +5,7 @@ Each GitHub release tag `vX.Y.Z` requires a matching tracked file `release-notes
 ## Before tagging a reviewed release
 
 1. Update `"version"` in `manifest.json` to `X.Y.Z`.
-2. Write human-readable release notes in `release-notes/vX.Y.Z.md` (no empty file, no `TODO`/`TBD`, and not just headings or compare links).
+2. Write non-empty release notes for the version in `release-notes/vX.Y.Z.md` (must not be missing, empty/whitespace-only, or only a compare link placeholder).
 3. Verify locally without publishing to GitHub:
    ```sh
    node scripts/release.mjs dry-run vX.Y.Z
