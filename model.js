@@ -12,7 +12,7 @@
   // The top 52px hold Dot's own header buttons.
   function dock(pane, viewport, ratio=.39) {
     const gap=8,head=52,right=Math.min(viewport,pane.right)-4;
-    const available=right-pane.left,min=300,max=Math.min(650,Math.floor(available-500-gap));
+    const available=right-pane.left,min=300,max=Math.min(792,Math.floor(available-500-gap));
     if(max<min||pane.height<460||viewport<960)return null;
     const width=Math.min(max,Math.max(min,Math.round(available*ratio))),x=right-width;
     return {width,x,top:pane.top+head,height:pane.height-head-6,min,max,available,right,

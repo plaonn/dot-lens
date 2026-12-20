@@ -36,9 +36,10 @@
     '.dl-more{margin:12px 0 4px} .dl-more button{font-size:12px;opacity:.65} .dl-more button:hover{opacity:1;text-decoration:underline}',
     'main.thread-pane.dl-shrink{--orbit-messages-content-x:0!important;align-self:stretch!important;justify-self:start!important;height:100%!important;min-height:0!important;width:calc(100% - var(--dl-shrink))!important;max-width:calc(100% - var(--dl-shrink))!important;overflow:visible!important}',
     'main.thread-pane.dl-shrink .conversation-footer{--orbit-messages-content-x:0!important}',
-    '.dl-grip{position:absolute;z-index:35;width:12px;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none}',
-    '.dl-grip::after{content:"";position:absolute;top:0;bottom:0;left:5px;width:2px;border-radius:2px;background:#8884}',
-    '.dl-grip:hover::after,.dl-grip:focus-visible::after,.dl-grip.dl-dragging::after{background:#a88afa}',
+    // Dot makes the reply panel ignore the pointer; the handle inside it must opt back in.
+    '.dl-grip{position:absolute;z-index:35;width:14px;pointer-events:auto;display:grid;place-items:center;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}',
+    '.dl-grip::after{content:"";width:5px;height:52px;border-radius:3px;background:#8889;transition:height .12s,background .12s}',
+    '.dl-grip:hover::after,.dl-grip:focus-visible::after,.dl-grip.dl-dragging::after{height:84px;background:#a88afa}',
     'main.thread-pane .reply-chain-panel.dl-dock{position:absolute!important;left:var(--dl-x)!important;right:auto!important;top:var(--dl-y)!important;bottom:auto!important;transform:none!important;translate:none!important;margin:0!important;width:var(--dl-w)!important;max-width:none!important;height:var(--dl-h)!important;max-height:var(--dl-h)!important;min-height:0!important;z-index:40!important}',
     // Dot sizes the sheet from the whole chat area, so it must be tied to the docked panel.
     'main.thread-pane .reply-chain-panel.dl-dock .reply-chain-sheet{width:100%!important;max-width:none!important}',
@@ -148,7 +149,13 @@
 
   // Reply thread: dock it beside the chat instead of over it.
   let priorThread=null, priorReply=null;
-  let grip=null, fit=null, ratio=.39, dragPointer=null;
+  const RATIO=.39;
+  let grip=null, fit=null, ratio=RATIO, dragPointer=null, dragOffset=0, dockOn=false;
+  // Settings arrive asynchronously; the dock waits for them so it never flashes when turned off.
+  const onSettings=(changed,area)=>{
+    if(area==='local'&&changed.dockReply){dockOn=changed.dockReply.newValue!==false;schedule();}
+  };
+  const saveRatio=()=>{try{chrome.storage.local.set({replyRatio:ratio});}catch{}}; // Fails harmlessly after an extension reload.
   function clearDock() {
     priorThread?.classList.remove('dl-shrink');priorThread?.style.removeProperty('--dl-shrink');
     if(priorReply){priorReply.classList.remove('dl-dock');for(const k of ['--dl-x','--dl-y','--dl-w','--dl-h'])priorReply.style.removeProperty(k);}
@@ -165,13 +172,13 @@
     e.stopImmediatePropagation();
     if(e.cancelable)e.preventDefault();
     if(e.type==='pointerdown'&&fit){
-      dragPointer=e.pointerId;
+      dragPointer=e.pointerId;dragOffset=e.clientX-(fit.right-fit.width);
       try{grip.setPointerCapture(e.pointerId);}catch{}
       grip.focus({preventScroll:true});grip.classList.add('dl-dragging');
-    }else if(e.type==='pointermove'&&dragging&&fit){adjustSplit(fit.right-e.clientX+6);}
+    }else if(e.type==='pointermove'&&dragging&&fit){adjustSplit(fit.right-e.clientX+dragOffset);}
     else if(['pointerup','pointercancel','lostpointercapture'].includes(e.type)&&dragging){
-      dragPointer=null;grip?.classList.remove('dl-dragging');
-    }else if(e.type==='dblclick'){ratio=.39;schedule();}
+      dragPointer=null;grip?.classList.remove('dl-dragging');saveRatio();
+    }else if(e.type==='dblclick'){ratio=RATIO;saveRatio();schedule();}
   }
   const gripEvents=['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','mousedown','mouseup','click','dblclick'];
   for(const name of gripEvents)window.addEventListener(name,isolateGrip,{capture:true,passive:false});
@@ -179,17 +186,18 @@
     if(grip?.parentElement===pane)return grip;
     grip?.remove();grip=document.createElement('div');grip.className='dl-ui dl-grip';
     grip.tabIndex=0;grip.setAttribute('role','separator');grip.setAttribute('aria-orientation','vertical');
-    grip.setAttribute('aria-label','메인 대화와 스레드 창 너비 조절');
+    grip.setAttribute('aria-label','메인 대화와 답장창 너비 조절');
+    grip.title='드래그해서 너비 조절, 더블클릭하면 기본 너비';
     grip.addEventListener('keydown',e=>{
       if(!fit)return;const options={ArrowLeft:fit.width+24,ArrowRight:fit.width-24,Home:fit.min,End:fit.max};
-      if(!(e.key in options))return;e.preventDefault();adjustSplit(options[e.key]);
+      if(!(e.key in options))return;e.preventDefault();adjustSplit(options[e.key]);saveRatio();
     });
     pane.append(grip);return grip;
   }
   function replyDock(){
     const thread=document.querySelector('main.thread-pane'), reply=thread?.querySelector('.reply-chain-host-open > .reply-chain-panel');
     const pane=thread?.parentElement, host=reply?.parentElement;
-    if(!reply||!pane?.classList.contains('workspace')){clearDock();return;}
+    if(!dockOn||!reply||!pane?.classList.contains('workspace')){clearDock();return;}
     if(thread!==priorThread||reply!==priorReply)clearDock();
     const target=model.dock(pane.getBoundingClientRect(),innerWidth,ratio);
     if(!target){clearDock();return;}
@@ -199,7 +207,7 @@
     const vars={'--dl-x':target.x-h.x,'--dl-y':target.top-h.y,'--dl-w':target.width,'--dl-h':target.height};
     for(const [name,value] of Object.entries(vars))reply.style.setProperty(name,Math.round(value)+'px');
     reply.classList.add('dl-dock');fit=target;
-    const handle=gripFor(reply);handle.style.left='0px';
+    const handle=gripFor(reply);handle.style.left='-11px';
     handle.style.top='0px';handle.style.height=Math.round(target.height)+'px';
     handle.setAttribute('aria-valuemin',String(target.min));handle.setAttribute('aria-valuemax',String(target.max));
     handle.setAttribute('aria-valuenow',String(target.width));
@@ -230,6 +238,10 @@
   const changes=new MutationObserver(records=>{if(!frame&&records.some(relevant))schedule();});
   changes.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class']});
   window.addEventListener('resize',schedule);
-  globalThis[KEY]={stop(){changes.disconnect();sizes.disconnect();window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);freeActivity();clearDock();css.remove();delete globalThis[KEY];}};
+  globalThis[KEY]={stop(){chrome.storage.onChanged.removeListener(onSettings);changes.disconnect();sizes.disconnect();window.removeEventListener('resize',schedule);cancelAnimationFrame(frame);for(const name of gripEvents)window.removeEventListener(name,isolateGrip,true);freeActivity();clearDock();css.remove();delete globalThis[KEY];}};
+  chrome.storage.onChanged.addListener(onSettings);
+  chrome.storage.local.get({dockReply:true,replyRatio:RATIO}).then(v=>{
+    dockOn=v.dockReply!==false;if(v.replyRatio>0&&v.replyRatio<1)ratio=v.replyRatio;schedule();
+  });
   schedule();
 })();
