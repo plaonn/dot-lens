@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { requestReview } from "../scripts/store-review.mjs";
+import { accessToken, requestReview } from "../scripts/store-review.mjs";
 
 const options = {
   publisher: "test", item: "a".repeat(32), version: "1.2.3", zip: Buffer.from("test"), token: "fake",
@@ -84,4 +84,22 @@ test("does not retry ambiguous writes or trust a mismatched receipt", async () =
     await assert.rejects(mock.run(), pattern);
     assert.equal(mock.calls.filter((action) => action === "publish").length, 1);
   }
+});
+
+test("OAuth exchange uses form encoding and keeps credentials out of errors", async () => {
+  const env = { CHROME_CLIENT_ID: "client", CHROME_CLIENT_SECRET: "a&b", CHROME_REFRESH_TOKEN: "a+b" };
+  const token = await accessToken(env, async (url, init) => {
+    assert.equal(url, "https://oauth2.googleapis.com/token");
+    assert.equal(init.method, "POST");
+    assert.equal(init.redirect, "error");
+    assert.deepEqual(Object.fromEntries(init.body), {
+      grant_type: "refresh_token", client_id: "client", client_secret: "a&b", refresh_token: "a+b",
+    });
+    return Response.json({ access_token: "short-lived" });
+  });
+  assert.equal(token, "short-lived");
+  await assert.rejects(accessToken({}, async () => assert.fail()), /Missing OAuth/);
+  await assert.rejects(accessToken(env, async () => new Response("sensitive", { status: 400 })),
+    { message: "OAuth token exchange failed (HTTP 400)." });
+  await assert.rejects(accessToken(env, async () => Response.json({})), /missing access token/);
 });

@@ -10,6 +10,28 @@ function matches(revision, version) {
   return channels?.length === 1 && channels[0].crxVersion === version;
 }
 
+export async function accessToken(env, send = fetch) {
+  const { CHROME_CLIENT_ID, CHROME_CLIENT_SECRET, CHROME_REFRESH_TOKEN } = env;
+  if (!CHROME_CLIENT_ID || !CHROME_CLIENT_SECRET || !CHROME_REFRESH_TOKEN) {
+    throw new Error("Missing OAuth credentials. See docs/store-review.md.");
+  }
+  const response = await send("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(30000),
+    body: new URLSearchParams({
+      client_id: CHROME_CLIENT_ID,
+      client_secret: CHROME_CLIENT_SECRET,
+      refresh_token: CHROME_REFRESH_TOKEN,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!response.ok) throw new Error(`OAuth token exchange failed (HTTP ${response.status}).`);
+  const data = await response.json().catch(() => null);
+  if (!data?.access_token) throw new Error("OAuth response missing access token.");
+  return data.access_token;
+}
+
 export async function requestReview({ publisher, item, token, version, zip }, send = fetch, wait = sleep) {
   parseTag(`v${version}`);
   if (!publisher || !/^[a-zA-Z0-9_-]+$/.test(publisher) || !/^[a-p]{32}$/.test(item) || !token) {
@@ -73,9 +95,9 @@ export async function requestReview({ publisher, item, token, version, zip }, se
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , version, file] = process.argv;
   const state = await requestReview({
-    publisher: process.env.CWS_PUBLISHER_ID,
-    item: process.env.CWS_EXTENSION_ID,
-    token: process.env.CWS_ACCESS_TOKEN,
+    publisher: process.env.CHROME_PUBLISHER_ID,
+    item: process.env.CHROME_EXTENSION_ID,
+    token: await accessToken(process.env),
     version,
     zip: readFileSync(file),
   });

@@ -11,36 +11,23 @@ Editing a GitHub release or publishing a draft for an existing tag does not trig
 
 1. Confirm the existing extension and publisher in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
    For a new item, [upload the first package and complete the listing and privacy tabs](https://developer.chrome.com/docs/webstore/using-api) there first.
-2. Enable the Chrome Web Store API and IAM Service Account Credentials API in Google Cloud.
-   [Link a service account](https://developer.chrome.com/docs/webstore/service-accounts) under the publisher's Account settings.
-   This grants management access to **all items owned by that publisher**. Only one service account can be linked.
-3. Restrict creation and updates of `v*` tags to trusted release maintainers. Tag commits control the workflow and script.
-   Configure [Workload Identity Federation for GitHub Actions](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
-   with issuer `https://token.actions.githubusercontent.com`. Map `google.subject=assertion.sub` and
-   `attribute.repository_id=assertion.repository_id`. Use a dedicated pool and a provider condition like this
-   (replace placeholders with the numeric IDs from `gh api repos/OWNER/REPO --jq '[.id, .owner.id]'` and the repository path).
+2. Restrict creation and updates of `v*` tags to trusted release maintainers. Tag commits control the workflow and script.
+3. Follow the [Chrome Web Store OAuth guide](https://developer.chrome.com/docs/webstore/using-api)
+   to enable the API and authorize the publisher account with the
+   `https://www.googleapis.com/auth/chromewebstore` scope. Use your own OAuth client and obtain
+   a refresh token for offline access. Keep credentials out of logs and source control.
+4. In GitHub **Settings → Secrets and variables → Actions → Secrets**, add these repository secrets.
 
-   ```text
-   assertion.repository_id == 'REPO_ID' &&
-   assertion.repository_owner_id == 'OWNER_ID' &&
-   assertion.event_name == 'push' &&
-   assertion.ref.startsWith('refs/tags/v') &&
-   assertion.workflow_ref == 'OWNER/REPO/.github/workflows/release.yml@' + assertion.ref
-   ```
-
-   Grant `roles/iam.workloadIdentityUser` on the linked service account to
-   `principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/attribute.repository_id/REPO_ID`.
-   The workflow uses a short-lived access token. No service account key or refresh token is needed.
-4. In GitHub **Settings → Secrets and variables → Actions → Variables**, set these repository variables.
-   Set the switch last.
-
-   | Variable | Value |
+   | Secret | Value |
    | --- | --- |
-   | `CWS_PUBLISHER_ID` | Publisher ID from the dashboard |
-   | `CWS_EXTENSION_ID` | Dot Lens item ID (32 letters) |
-   | `CWS_WORKLOAD_IDENTITY_PROVIDER` | `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/providers/PROVIDER_ID` |
-   | `CWS_SERVICE_ACCOUNT` | Linked service account email |
-   | `CWS_ENABLED` | `true` to enable submission on future releases |
+   | `CHROME_PUBLISHER_ID` | Publisher ID from the dashboard |
+   | `CHROME_EXTENSION_ID` | Dot Lens item ID (32 letters) |
+   | `CHROME_CLIENT_ID` | Google OAuth client ID |
+   | `CHROME_CLIENT_SECRET` | Matching OAuth client secret |
+   | `CHROME_REFRESH_TOKEN` | Refresh token granted to this client by the publisher |
+
+5. In **Actions → Variables**, set the repository variable `CWS_ENABLED` to `true` last.
+   Only the review step exchanges the refresh token for a short-lived access token.
 
 ## Operations
 

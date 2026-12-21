@@ -771,12 +771,12 @@ describe("GitHub Actions workflow contracts", () => {
     const [, job] = releaseWf.split("  store-review:");
     assert.ok(job.includes("needs: [validate, publish]"));
     assert.ok(job.includes("if: vars.CWS_ENABLED == 'true'"));
-    assert.ok(job.includes("id-token: write"));
+    assert.ok(!job.includes("id-token:"));
     assert.ok(job.includes("contents: read"));
     assert.ok(!job.includes("contents: write"));
     assert.ok(job.includes("needs.validate.outputs.zip_sha256"));
     const steps = ["gh release download", "sha256sum --check", "node scripts/release.mjs verify",
-      "google-github-actions/auth@", "node scripts/store-review.mjs"];
+      "secrets.CHROME_REFRESH_TOKEN", "node scripts/store-review.mjs"];
     let last = -1;
     for (const step of steps) {
       assert.ok(job.indexOf(step) > last, step);

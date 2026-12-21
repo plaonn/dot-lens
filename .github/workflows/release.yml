@@ -125,7 +125,6 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -144,22 +143,13 @@ jobs:
           echo "${SHA256}  ${OUT}" | sha256sum --check --strict
           node scripts/release.mjs verify "${TAG}" "${OUT}"
 
-      - name: Get a short-lived store token
-        id: auth
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
-        with:
-          workload_identity_provider: ${{ vars.CWS_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
-          create_credentials_file: false
-          export_environment_variables: false
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
-
       - name: Request review and hold for manual publication
         env:
-          CWS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
-          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
-          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
           VERSION: ${{ needs.validate.outputs.version }}
           ZIP_NAME: ${{ needs.validate.outputs.zip_name }}
         run: node scripts/store-review.mjs "${VERSION}" "${RUNNER_TEMP}/${ZIP_NAME}"
