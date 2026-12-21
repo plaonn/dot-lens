@@ -47,9 +47,11 @@ jobs:
           node scripts/release.mjs check-syntax
           node scripts/release.mjs check-notes "${REF_NAME}"
           VERSION="${REF_NAME#v}"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "tag=${REF_NAME}" >> "$GITHUB_OUTPUT"
-          echo "zip_name=dot-lens-${REF_NAME}.zip" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=${VERSION}"
+            echo "tag=${REF_NAME}"
+            echo "zip_name=dot-lens-${REF_NAME}.zip"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Run Node tests
         run: node --test model.test.cjs tests/*.test.mjs
@@ -111,3 +113,53 @@ jobs:
           TAG: ${{ needs.validate.outputs.tag }}
           ZIP_NAME: ${{ needs.validate.outputs.zip_name }}
         run: node scripts/release.mjs verify "${TAG}" "${RUNNER_TEMP}/${ZIP_NAME}"
+
+  store-review:
+    name: Submit Chrome Web Store review
+    needs: [validate, publish]
+    if: vars.CWS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: chrome-web-store-review
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Download and verify the published asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          ZIP_NAME: ${{ needs.validate.outputs.zip_name }}
+          SHA256: ${{ needs.validate.outputs.zip_sha256 }}
+        run: |
+          set -euo pipefail
+          OUT="${RUNNER_TEMP}/${ZIP_NAME}"
+          gh release download "${TAG}" --pattern "${ZIP_NAME}" --output "${OUT}"
+          echo "${SHA256}  ${OUT}" | sha256sum --check --strict
+          node scripts/release.mjs verify "${TAG}" "${OUT}"
+
+      - name: Get a short-lived store token
+        id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.CWS_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          export_environment_variables: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - name: Request review and hold for manual publication
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          ZIP_NAME: ${{ needs.validate.outputs.zip_name }}
+        run: node scripts/store-review.mjs "${VERSION}" "${RUNNER_TEMP}/${ZIP_NAME}"

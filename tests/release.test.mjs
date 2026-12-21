@@ -721,9 +721,9 @@ describe("GitHub Actions workflow contracts", () => {
   const releaseWf = readFileSync(path.join(ROOT, ".github", "workflows", "release.yml"), "utf8");
   const ciWf = readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
 
-  test("release.yml: GitHub-only, tag v* driven, no Chrome Web Store, no --generate-notes or --clobber", () => {
+  test("release.yml: tag v* driven, no --generate-notes or --clobber", () => {
     assert.match(releaseWf, /tags:\s*\n\s*-\s*"v\*"/);
-    assert.ok(!/chromewebstore|CHROME_|skip_github_release|Chrome Web Store/i.test(releaseWf));
+    assert.ok(!/chromewebstore|CHROME_|skip_github_release|Chrome Web Store|id-token/i.test(releaseWf.split("  store-review:")[0]));
     assert.ok(!releaseWf.includes("--generate-notes"));
     assert.ok(!releaseWf.includes("--clobber"));
 
@@ -743,7 +743,7 @@ describe("GitHub Actions workflow contracts", () => {
     ];
     assert.deepEqual([...order].sort((a, b) => a - b), order);
 
-    const verifyBlock = releaseWf.slice(releaseWf.indexOf("- name: Verify GitHub Release"));
+    const verifyBlock = releaseWf.slice(releaseWf.indexOf("- name: Verify GitHub Release"), releaseWf.indexOf("  store-review:"));
     assert.ok(!/\bif:/.test(verifyBlock), "verify step must not be conditional");
   });
 
@@ -757,7 +757,7 @@ describe("GitHub Actions workflow contracts", () => {
     assert.ok(validateStart > 0 && publishStart > validateStart);
 
     const validateJob = releaseWf.slice(validateStart, publishStart);
-    const publishJob = releaseWf.slice(publishStart);
+    const publishJob = releaseWf.slice(publishStart, releaseWf.indexOf("  store-review:"));
 
     assert.match(validateJob, /permissions:\s*\n\s*contents:\s*read/);
     assert.ok(!/contents:\s*write/.test(validateJob));
@@ -765,6 +765,23 @@ describe("GitHub Actions workflow contracts", () => {
 
     assert.match(publishJob, /needs:\s*validate/);
     assert.match(publishJob, /permissions:\s*\n\s*contents:\s*write/);
+  });
+
+  test("only the opt-in post-release job authenticates to Google, after asset verification", () => {
+    const [, job] = releaseWf.split("  store-review:");
+    assert.ok(job.includes("needs: [validate, publish]"));
+    assert.ok(job.includes("if: vars.CWS_ENABLED == 'true'"));
+    assert.ok(job.includes("id-token: write"));
+    assert.ok(job.includes("contents: read"));
+    assert.ok(!job.includes("contents: write"));
+    assert.ok(job.includes("needs.validate.outputs.zip_sha256"));
+    const steps = ["gh release download", "sha256sum --check", "node scripts/release.mjs verify",
+      "google-github-actions/auth@", "node scripts/store-review.mjs"];
+    let last = -1;
+    for (const step of steps) {
+      assert.ok(job.indexOf(step) > last, step);
+      last = job.indexOf(step);
+    }
   });
 
   test("ci.yml: test-only workflow has no write/publish permissions or publish steps", () => {

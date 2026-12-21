@@ -18,3 +18,5 @@ Each GitHub release tag `vX.Y.Z` requires a matching tracked file `release-notes
 4. Commit the version bump and release notes, then push tag `vX.Y.Z`.
 
 The `GitHub Release` workflow validates the tag, manifest version, syntax, Node tests, and release notes under read-only permissions, packages the allowlisted extension ZIP, and publishes the GitHub release without overwriting differing hand-edited notes or existing ZIP assets.
+
+After GitHub verification, the optional [Chrome Web Store review job](../docs/store-review.md) submits that exact ZIP for review. An approved version waits for manual publication.
